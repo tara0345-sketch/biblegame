@@ -2872,12 +2872,11 @@
         return;
       }
       const [bookName] = ALL_BOOKS_66[currentBibleBookId - 1];
-      const verLabel = state.bibleVersion === 'KLB' ? '현대인의 성경' : '개역한글';
       const sortedNums = Array.from(selectedVerseNumbers).sort((a, b) => a - b);
       const verseMap = {};
       currentChapterVerses.forEach(v => { verseMap[Number(v.verse)] = v.text; });
 
-      const refHeader = `[${bookName} ${currentBibleChapter}:${formatVerseRangesLabel(sortedNums)}] (${verLabel})`;
+      const refHeader = `[${bookName} ${currentBibleChapter}:${formatVerseRangesLabel(sortedNums)}]`;
       const lines = sortedNums
         .filter(n => verseMap[n])
         .map(n => `${n} ${verseMap[n]}`);
@@ -3149,7 +3148,7 @@
 
     function copySelectedVerse() {
       if (!selectedVerseInfo) return;
-      const formatted = `[${selectedVerseInfo.bookName} ${selectedVerseInfo.chapter}:${selectedVerseInfo.verse}] ${selectedVerseInfo.text} (${selectedVerseInfo.verLabel})`;
+      const formatted = `[${selectedVerseInfo.bookName} ${selectedVerseInfo.chapter}:${selectedVerseInfo.verse}] ${selectedVerseInfo.text}`;
       const ta = document.createElement('textarea');
       ta.value = formatted;
       document.body.appendChild(ta);
