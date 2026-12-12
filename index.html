@@ -2729,18 +2729,23 @@
       const cacheKey = `${versionCode}-${bookId}-${chapter}`;
       if (bibleChapterCache[cacheKey]) return bibleChapterCache[cacheKey];
 
-      try {
-        const res = await fetch(`https://bolls.life/get-text/${versionCode}/${bookId}/${chapter}/`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const verses = data.map(v => ({ verse: v.verse, text: stripHtmlTags(v.text) }));
-            bibleChapterCache[cacheKey] = verses;
-            return verses;
+      // 현대인의 성경(KLB) 선택 시 bolls.life 실제 코드(KNT, KLB) 순차 조회
+      const codesToTry = versionCode === 'KLB' ? ['KNT', 'KLB', 'RNKSV'] : [versionCode];
+
+      for (const code of codesToTry) {
+        try {
+          const res = await fetch(`https://bolls.life/get-text/${code}/${bookId}/${chapter}/`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+              const verses = data.map(v => ({ verse: v.verse, text: stripHtmlTags(v.text) }));
+              bibleChapterCache[cacheKey] = verses;
+              return verses;
+            }
           }
+        } catch (e) {
+          console.warn(`Bolls API (${code}) fallback:`, e);
         }
-      } catch (e) {
-        console.warn(`Bolls API (${versionCode}) fallback:`, e);
       }
 
       if (versionCode === 'KRV') {
