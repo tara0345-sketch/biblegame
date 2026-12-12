@@ -326,37 +326,45 @@
           <!-- OT & NT iOS Grouped Checklist -->
           <div class="rounded-2xl bg-ios-segTrack p-1.5 space-y-1.5">
             <!-- Old Testament Row -->
-            <div class="w-full bg-ios-elevated rounded-[16px] p-3.5 flex items-center justify-between gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-              <button id="quest-ot-box" onclick="toggleActivePart('ot', event)" class="flex-1 text-left flex items-center gap-3.5 min-w-0 active:scale-[0.985] transition">
-                <div id="quest-ot-check" class="w-7 h-7 rounded-full border-2 border-ios-fill flex items-center justify-center shrink-0 transition-all"></div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-semibold text-ios-orange">구약</span>
-                    <span id="quest-ot-count" class="text-[11px] text-ios-tertiary">· 5장 · +60 XP</span>
+            <div class="w-full bg-ios-elevated rounded-[16px] p-3.5 space-y-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+              <div class="flex items-center justify-between gap-2.5">
+                <button id="quest-ot-box" onclick="toggleActivePart('ot', event)" class="flex-1 text-left flex items-center gap-3.5 min-w-0 active:scale-[0.985] transition">
+                  <div id="quest-ot-check" class="w-7 h-7 rounded-full border-2 border-ios-fill flex items-center justify-center shrink-0 transition-all"></div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-semibold text-ios-orange">구약</span>
+                      <span id="quest-ot-count" class="text-[11px] text-ios-tertiary">· 5장 · +60 XP</span>
+                    </div>
+                    <p id="quest-ot-text" class="text-[16px] font-bold text-ios-label mt-0.5 truncate">창세기 16~20장</p>
                   </div>
-                  <p id="quest-ot-text" class="text-[16px] font-bold text-ios-label mt-0.5 truncate">창세기 16~20장</p>
-                </div>
-              </button>
-              <button onclick="openTodayPassageInBible('ot')" class="px-3 py-1.5 rounded-full bg-ios-orange/15 text-ios-orange text-xs font-bold shrink-0 active:scale-95 transition">
-                읽기
-              </button>
+                </button>
+                <button onclick="openTodayPassageInBible('ot')" class="px-3 py-1.5 rounded-full bg-ios-orange/15 text-ios-orange text-xs font-bold shrink-0 active:scale-95 transition">
+                  읽기
+                </button>
+              </div>
+              <!-- 장별 부분 체크 칩 (예: 21장~23장까지만 읽었을 때) -->
+              <div id="quest-ot-ch-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pl-10"></div>
             </div>
 
             <!-- New Testament Row -->
-            <div class="w-full bg-ios-elevated rounded-[16px] p-3.5 flex items-center justify-between gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-              <button id="quest-nt-box" onclick="toggleActivePart('nt', event)" class="flex-1 text-left flex items-center gap-3.5 min-w-0 active:scale-[0.985] transition">
-                <div id="quest-nt-check" class="w-7 h-7 rounded-full border-2 border-ios-fill flex items-center justify-center shrink-0 transition-all"></div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-semibold text-ios-blue">신약</span>
-                    <span id="quest-nt-count" class="text-[11px] text-ios-tertiary">· 1장 · +40 XP</span>
+            <div class="w-full bg-ios-elevated rounded-[16px] p-3.5 space-y-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+              <div class="flex items-center justify-between gap-2.5">
+                <button id="quest-nt-box" onclick="toggleActivePart('nt', event)" class="flex-1 text-left flex items-center gap-3.5 min-w-0 active:scale-[0.985] transition">
+                  <div id="quest-nt-check" class="w-7 h-7 rounded-full border-2 border-ios-fill flex items-center justify-center shrink-0 transition-all"></div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] font-semibold text-ios-blue">신약</span>
+                      <span id="quest-nt-count" class="text-[11px] text-ios-tertiary">· 1장 · +40 XP</span>
+                    </div>
+                    <p id="quest-nt-text" class="text-[16px] font-bold text-ios-label mt-0.5 truncate">마태복음 6장</p>
                   </div>
-                  <p id="quest-nt-text" class="text-[16px] font-bold text-ios-label mt-0.5 truncate">마태복음 6장</p>
-                </div>
-              </button>
-              <button onclick="openTodayPassageInBible('nt')" class="px-3 py-1.5 rounded-full bg-ios-blue/15 text-ios-blue text-xs font-bold shrink-0 active:scale-95 transition">
-                읽기
-              </button>
+                </button>
+                <button onclick="openTodayPassageInBible('nt')" class="px-3 py-1.5 rounded-full bg-ios-blue/15 text-ios-blue text-xs font-bold shrink-0 active:scale-95 transition">
+                  읽기
+                </button>
+              </div>
+              <!-- 신약 장별 부분 체크 칩 -->
+              <div id="quest-nt-ch-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pl-10"></div>
             </div>
           </div>
 
@@ -1111,6 +1119,7 @@
 
     let state = {
       completed: {},          // { '2026-12-12': { ot: true, nt: true }, ... }
+      partialChapters: {},    // { '2026-12-13': { '창세기-21': true, ... } } 장별 부분 읽기 기록
       customNotes: {},        // { '2026-12-12': '...' }
       memos: {},              // { '2026-12-12': '...' }
       memorized: {},          // { '2026-12-13': true, ... }
@@ -1158,6 +1167,7 @@
           const parsed = JSON.parse(raw);
           state = {
             completed: parsed.completed || {},
+            partialChapters: parsed.partialChapters || {},
             customNotes: parsed.customNotes || {},
             memos: parsed.memos || {},
             memorized: parsed.memorized || {},
@@ -1227,11 +1237,20 @@
 
       SCHEDULE.forEach(item => {
         const st = getDayStatus(item.dateStr);
+        const partial = (state.partialChapters && state.partialChapters[item.dateStr]) || {};
         if (st.ot) {
           item.otChapters.forEach(c => counts[c.book] = (counts[c.book] || 0) + 1);
+        } else {
+          item.otChapters.forEach(c => {
+            if (partial[`${c.book}-${c.ch}`]) counts[c.book] = (counts[c.book] || 0) + 1;
+          });
         }
         if (st.nt) {
           item.ntChapters.forEach(c => counts[c.book] = (counts[c.book] || 0) + 1);
+        } else {
+          item.ntChapters.forEach(c => {
+            if (partial[`${c.book}-${c.ch}`]) counts[c.book] = (counts[c.book] || 0) + 1;
+          });
         }
       });
       return counts;
@@ -1632,6 +1651,16 @@
       if (!st.ot && !st.nt) delete state.completed[dateStr];
       else state.completed[dateStr] = st;
 
+      // 구약/신약 전체 완료 해제 시 부분 읽기 기록도 함께 정리
+      if (wasChecked && state.partialChapters && state.partialChapters[dateStr]) {
+        const item = SCHEDULE_MAP[dateStr];
+        if (item) {
+          const list = part === 'ot' ? item.otChapters : item.ntChapters;
+          list.forEach(c => delete state.partialChapters[dateStr][`${c.book}-${c.ch}`]);
+          if (Object.keys(state.partialChapters[dateStr]).length === 0) delete state.partialChapters[dateStr];
+        }
+      }
+
       saveState();
       syncStatusToGoogleSheet(dateStr, st);
 
@@ -1667,6 +1696,7 @@
 
       if (wasFullyDone) {
         delete state.completed[dateStr];
+        if (state.partialChapters) delete state.partialChapters[dateStr];
         saveState();
         syncStatusToGoogleSheet(dateStr, { ot: false, nt: false });
         lastKnownLevel = calculateStats().level;
@@ -1796,38 +1826,57 @@
       }
 
       const checkSvg = '<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+      const partial = (state.partialChapters && state.partialChapters[item.dateStr]) || {};
 
       // OT Row
       const otCheck = document.getElementById('quest-ot-check');
       const otTextEl = document.getElementById('quest-ot-text');
+      const otPartialDone = item.otChapters.filter(c => !!partial[`${c.book}-${c.ch}`]).length;
+      const otNextUnread = item.otChapters.find(c => !partial[`${c.book}-${c.ch}`]);
       otTextEl.textContent = item.otText;
-      document.getElementById('quest-ot-count').textContent = `· ${item.otCount}장 · +60 XP`;
 
       if (st.ot) {
+        document.getElementById('quest-ot-count').textContent = `· ${item.otCount}장 완료 · +60 XP`;
         otCheck.className = 'w-7 h-7 rounded-full bg-ios-orange flex items-center justify-center shrink-0 transition-all shadow-sm';
         otCheck.innerHTML = checkSvg;
         otTextEl.className = 'text-[16px] font-semibold text-ios-secondary line-through mt-0.5 truncate';
+      } else if (otPartialDone > 0) {
+        document.getElementById('quest-ot-count').textContent = `· ${otPartialDone}/${item.otCount}장 읽음 (${otNextUnread.ch}장부터)`;
+        otCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-orange bg-ios-orange/15 text-ios-orange text-[10px] font-bold flex items-center justify-center shrink-0 transition-all';
+        otCheck.textContent = `${otPartialDone}/${item.otCount}`;
+        otTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
       } else {
+        document.getElementById('quest-ot-count').textContent = `· ${item.otCount}장 · +60 XP`;
         otCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-fill bg-ios-card flex items-center justify-center shrink-0 transition-all';
         otCheck.innerHTML = '';
         otTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
       }
+      renderChapterPillsForPart(item, 'ot', 'quest-ot-ch-pills');
 
       // NT Row
       const ntCheck = document.getElementById('quest-nt-check');
       const ntTextEl = document.getElementById('quest-nt-text');
+      const ntPartialDone = item.ntChapters.filter(c => !!partial[`${c.book}-${c.ch}`]).length;
+      const ntNextUnread = item.ntChapters.find(c => !partial[`${c.book}-${c.ch}`]);
       ntTextEl.textContent = item.ntText;
-      document.getElementById('quest-nt-count').textContent = `· ${item.ntCount}장 · +40 XP`;
 
       if (st.nt) {
+        document.getElementById('quest-nt-count').textContent = `· ${item.ntCount}장 완료 · +40 XP`;
         ntCheck.className = 'w-7 h-7 rounded-full bg-ios-blue flex items-center justify-center shrink-0 transition-all shadow-sm';
         ntCheck.innerHTML = checkSvg;
         ntTextEl.className = 'text-[16px] font-semibold text-ios-secondary line-through mt-0.5 truncate';
+      } else if (ntPartialDone > 0) {
+        document.getElementById('quest-nt-count').textContent = `· ${ntPartialDone}/${item.ntCount}장 읽음 (${ntNextUnread.ch}장부터)`;
+        ntCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-blue bg-ios-blue/15 text-ios-blue text-[10px] font-bold flex items-center justify-center shrink-0 transition-all';
+        ntCheck.textContent = `${ntPartialDone}/${item.ntCount}`;
+        ntTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
       } else {
+        document.getElementById('quest-nt-count').textContent = `· ${item.ntCount}장 · +40 XP`;
         ntCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-fill bg-ios-card flex items-center justify-center shrink-0 transition-all';
         ntCheck.innerHTML = '';
         ntTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
       }
+      renderChapterPillsForPart(item, 'nt', 'quest-nt-ch-pills');
 
       document.getElementById('quest-total-ch').textContent = `${item.totalChapters}장`;
 
@@ -1847,7 +1896,7 @@
           statusLabel.className = 'font-semibold text-ios-blue';
           btnComplete.innerHTML = st.ot ? `신약까지 완료 (+${remainXp} XP)` : `구약까지 완료 (+${remainXp} XP)`;
         } else {
-          statusLabel.textContent = isMissed ? '보충 필요' : '개별 체크 가능';
+          statusLabel.textContent = isMissed ? '보충 필요' : '장별·개별 체크 가능';
           statusLabel.className = isMissed ? 'font-semibold text-ios-red' : 'font-semibold text-ios-secondary';
           btnComplete.innerHTML = `구약·신약 한 번에 완료 (+${remainXp} XP)`;
         }
@@ -1855,6 +1904,73 @@
       }
 
       renderMemoryCard(item.dateStr);
+    }
+
+    function toggleChapterPartial(dateStr, part, book, ch, event) {
+      const item = SCHEDULE_MAP[dateStr];
+      if (!item) return;
+
+      const list = part === 'ot' ? item.otChapters : item.ntChapters;
+      const st = getDayStatus(dateStr);
+      if (!state.partialChapters) state.partialChapters = {};
+      if (!state.partialChapters[dateStr]) state.partialChapters[dateStr] = {};
+
+      // 이미 전체 완료 상태였다면 먼저 나머지 장들을 체크된 상태로 풀어서 해당 장만 해제
+      if (st[part]) {
+        list.forEach(c => {
+          state.partialChapters[dateStr][`${c.book}-${c.ch}`] = true;
+        });
+        delete state.partialChapters[dateStr][`${book}-${ch}`];
+        togglePartComplete(dateStr, part, event);
+        return;
+      }
+
+      const key = `${book}-${ch}`;
+      const wasRead = !!state.partialChapters[dateStr][key];
+      if (wasRead) {
+        delete state.partialChapters[dateStr][key];
+      } else {
+        state.partialChapters[dateStr][key] = true;
+      }
+
+      const readCount = list.filter(c => !!state.partialChapters[dateStr][`${c.book}-${c.ch}`]).length;
+      if (Object.keys(state.partialChapters[dateStr]).length === 0) {
+        delete state.partialChapters[dateStr];
+      }
+
+      // 모든 장을 다 체크했으면 자동으로 구약/신약 완료 처리 (+XP & 시트 연동)
+      if (readCount === list.length) {
+        togglePartComplete(dateStr, part, event);
+        return;
+      }
+
+      saveState();
+      renderAll();
+      if (!wasRead) {
+        playSuccessSound(false);
+        const nextUnread = list.find(c => !((state.partialChapters[dateStr] || {})[`${c.book}-${c.ch}`]));
+        showToast(nextUnread
+          ? `🔖 ${book} ${ch}장까지 읽음 표시 (다음: ${nextUnread.book} ${nextUnread.ch}장)`
+          : `🔖 ${book} ${ch}장 읽음 표시`);
+      }
+    }
+
+    function renderChapterPillsForPart(item, part, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const list = part === 'ot' ? item.otChapters : item.ntChapters;
+      const st = getDayStatus(item.dateStr);
+      const partial = (state.partialChapters && state.partialChapters[item.dateStr]) || {};
+      const activeColor = part === 'ot' ? 'bg-ios-orange text-white' : 'bg-ios-blue text-white';
+
+      container.innerHTML = list.map(c => {
+        const isChecked = st[part] || !!partial[`${c.book}-${c.ch}`];
+        const safeBook = c.book.replace(/'/g, "\\'");
+        const multiBook = new Set(list.map(x => x.book)).size > 1;
+        const label = multiBook ? `${c.book.slice(0, 2)}${c.ch}` : `${c.ch}장`;
+        return `<button type="button" onclick="toggleChapterPartial('${item.dateStr}', '${part}', '${safeBook}', ${c.ch}, event)" class="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 transition active:scale-90 ${isChecked ? activeColor : 'bg-ios-fillLight text-ios-secondary'}">${label}</button>`;
+      }).join('');
     }
 
     // ============================================================
@@ -2493,12 +2609,14 @@
       const item = SCHEDULE[activeQuestIndex];
       if (!item) return;
       const list = part === 'ot' ? item.otChapters : item.ntChapters;
-      const first = list && list[0];
-      if (!first) return;
+      const partial = (state.partialChapters && state.partialChapters[item.dateStr]) || {};
+      // 부분 읽기 기록이 있으면 아직 안 읽은 첫 장부터 바로 열기
+      const target = list.find(c => !partial[`${c.book}-${c.ch}`]) || list[0];
+      if (!target) return;
 
-      const bookId = BOOK_NAME_TO_ID[first.book] || 1;
+      const bookId = BOOK_NAME_TO_ID[target.book] || 1;
       switchTab('bible');
-      loadBibleChapter(bookId, first.ch);
+      loadBibleChapter(bookId, target.ch);
     }
 
     function renderBibleTodayPills() {
@@ -2769,6 +2887,7 @@
         }
         state = {
           completed: parsed.completed || {},
+          partialChapters: parsed.partialChapters || {},
           customNotes: parsed.customNotes || {},
           memos: parsed.memos || {},
           memorized: parsed.memorized || {},
@@ -2816,6 +2935,7 @@
     function executeResetData() {
       state = {
         completed: {},
+        partialChapters: {},
         customNotes: {},
         memos: {},
         memorized: {},
