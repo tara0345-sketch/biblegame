@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>성경 1년 2독 퀘스트 RPG</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for subtle RPG sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            rpg: {
+              bg: '#090e1a',
+              card: '#131c31',
+              cardHover: '#1a2642',
+              border: '#253352',
+              gold: '#f59e0b',
+              goldLight: '#fbbf24',
+              emerald: '#10b981',
+              emeraldLight: '#34d399',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090e1a;
+      color: #f1f5f9;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* RPG Glows & Animations */
+    .gold-glow { box-shadow: 0 0 20px rgba(245, 158, 11, 0.25); }
+    .emerald-glow { box-shadow: 0 0 20px rgba(16, 185, 129, 0.28); }
+    
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      30% { opacity: 1; transform: translate(-50%, -26px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(1); }
+    }
+    .xp-float {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: #fbbf24;
+      text-shadow: 0 2px 10px rgba(245, 158, 11, 0.8), 0 0 4px #000;
+      animation: floatUpFade 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.65); }
+    }
+    .pulse-gold {
+      animation: pulseGold 2.4s infinite;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 9990;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Confetti Particle Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[9995] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="max-w-2xl mx-auto px-3 sm:px-5 pt-4">
+
+    <!-- Top Header & RPG Player Status Card -->
+    <header class="bg-rpg-card border border-rpg-border rounded-2xl p-4 shadow-xl relative overflow-hidden">
+      <!-- Subtle decorative gradient -->
+      <div class="absolute -top-16 -right-16 w-44 h-44 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-16 -left-16 w-44 h-44 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+      <!-- Top Row: Avatar + Title + Controls -->
+      <div class="flex items-center justify-between gap-3 relative z-10">
+        <div class="flex items-center gap-3">
+          <div id="player-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/30 border-2 border-amber-400/60 flex items-center justify-center text-3xl shadow-inner shrink-0">
+            📜
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="player-level-badge" class="px-2 py-0.5 text-xs font-extrabold rounded-md bg-amber-500 text-slate-950 tracking-wide">Lv.1</span>
+              <h1 id="player-title" class="text-base sm:text-lg font-extrabold text-amber-300 tracking-tight">말씀의 입문자</h1>
+            </div>
+            <div class="flex items-center gap-3 mt-1 text-xs text-slate-300">
+              <span class="flex items-center gap-1 font-semibold text-orange-400">
+                🔥 <span id="player-streak">0</span>일 연속
+              </span>
+              <span class="text-slate-500">|</span>
+              <span class="font-semibold text-emerald-400">
+                완독 <span id="player-overall-pct">0.0%</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sound & Settings Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-sound-toggle" onclick="toggleSound()" title="효과음 켜기/끄기" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 transition active:scale-95">
+            🔊
+          </button>
+          <button onclick="openSettingsModal()" title="백업 및 설정" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 transition active:scale-95">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- XP Progress Bar -->
+      <div class="mt-3.5 relative z-10">
+        <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1">
+          <span>경험치 (XP)</span>
+          <span id="player-xp-text" class="text-amber-300">0 / 300 XP</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+          <div id="player-xp-bar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 1독 / 2독 Mini Progress Bars -->
+      <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-800/80 relative z-10">
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="font-bold text-emerald-400">1독 (170일)</span>
+            <span id="round1-text" class="text-slate-300 font-medium">0 / 170</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+            <div id="round1-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="font-bold text-sky-400">2독 (174일)</span>
+            <span id="round2-text" class="text-slate-300 font-medium">0 / 174</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+            <div id="round2-bar" class="h-full bg-sky-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tab Content Container -->
+    <main class="mt-4">
+
+      <!-- ==================== TAB 1: 오늘의 퀘스트 ==================== -->
+      <section id="tab-home" class="space-y-4">
+        
+        <!-- Missed Quests Banner (Hidden if 0) -->
+        <div id="missed-banner" class="hidden bg-rose-950/60 border border-rose-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3 animate-pop">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">⚠️</span>
+            <div>
+              <p class="text-sm font-bold text-rose-200">놓친 퀘스트가 <span id="missed-count-text" class="text-rose-400 underline">0</span>개 있어요!</p>
+              <p class="text-xs text-rose-300/80">밀린 말씀을 지금 바로 보충해 보세요.</p>
+            </div>
+          </div>
+          <button onclick="jumpToMissedQuests()" class="px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold shrink-0 transition active:scale-95">
+            보충하기
+          </button>
+        </div>
+
+        <!-- Today's Quest Card -->
+        <div id="today-quest-card" class="bg-gradient-to-b from-rpg-card to-[#0f172a] border border-amber-500/30 rounded-3xl p-5 shadow-2xl relative overflow-hidden">
+          <!-- Quest Header Navigation -->
+          <div class="flex items-center justify-between mb-4">
+            <button onclick="shiftActiveQuest(-1)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-sm font-bold transition active:scale-95" title="이전 날">◀</button>
+            <div class="text-center">
+              <div class="flex items-center justify-center gap-2">
+                <span id="quest-round-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">1독</span>
+                <span id="quest-day-num" class="text-xs font-bold text-amber-400">Day 1 / 344</span>
+              </div>
+              <h2 id="quest-date-title" class="text-lg sm:text-xl font-extrabold text-white mt-1">2026년 12월 12일 (토)</h2>
+            </div>
+            <button onclick="shiftActiveQuest(1)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-sm font-bold transition active:scale-95" title="다음 날">▶</button>
+          </div>
+
+          <!-- Jump to Today Pill (shown when viewing another date) -->
+          <div id="jump-today-wrap" class="hidden text-center mb-3">
+            <button onclick="selectDefaultQuest()" class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-amber-300 transition">
+              🎯 오늘의 퀘스트로 돌아가기
+            </button>
+          </div>
+
+          <!-- OT & NT Reading Boxes (Individually Checkable) -->
+          <div class="space-y-3 my-4">
+            <button id="quest-ot-box" onclick="toggleActivePart('ot', event)" class="w-full text-left bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="quest-ot-check" class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-lg font-extrabold text-amber-300 shrink-0 transition">📜</div>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">구약 말씀 (OT) · +60 XP</p>
+                  <p id="quest-ot-text" class="text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">창세기 16~20장</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="quest-ot-count" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">5장</span>
+              </div>
+            </button>
+
+            <button id="quest-nt-box" onclick="toggleActivePart('nt', event)" class="w-full text-left bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="quest-nt-check" class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-lg font-extrabold text-emerald-300 shrink-0 transition">✝️</div>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">신약 말씀 (NT) · +40 XP</p>
+                  <p id="quest-nt-text" class="text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">마태복음 6장</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="quest-nt-count" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">1장</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Total Chapters Info -->
+          <div class="flex items-center justify-between text-xs text-slate-400 px-1 mb-5">
+            <span>오늘의 총 분량: <strong id="quest-total-ch" class="text-white">6장</strong> (약 20분 소요)</span>
+            <span id="quest-status-label" class="font-bold text-amber-400">진행 대기 중</span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-2.5">
+            <button id="btn-complete-quest" onclick="toggleActiveQuestComplete(event)" class="w-full py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 gold-glow">
+              ✨ 퀘스트 완료 (+100 XP)
+            </button>
+
+            <button onclick="openActiveStudyNote()" class="w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/80 text-slate-100 transition active:scale-[0.98]">
+              📖 스터디 노트 & 묵상 메모 보기
+            </button>
+          </div>
+        </div>
+
+        <!-- Buffer Period & Tip Card -->
+        <div class="bg-rpg-card/70 border border-rpg-border rounded-2xl p-4 text-xs text-slate-300 space-y-1.5">
+          <div class="flex items-center gap-2 font-bold text-amber-300 text-sm">
+            <span>🛡️</span>
+            <span>1년 2독 완주 가이드 (10일 보충 여유)</span>
+          </div>
+          <p class="leading-relaxed text-slate-400">
+            • <strong>1독:</strong> 2026.12.12 ~ 2027.05.30 (170일) · 창 1~15장, 마 1~5장 기완료 반영<br>
+            • <strong>2독:</strong> 2027.05.31 ~ 2027.11.20 (174일) · 구약·신약 전체 완독<br>
+            • <strong>보충 여유 기간:</strong> 2027.11.21 ~ 11.30 (10일간 밀린 퀘스트 자유 보충)
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 전체 진도표 ==================== -->
+      <section id="tab-schedule" class="hidden space-y-3">
+        <!-- Search & Status Filter -->
+        <div class="bg-rpg-card border border-rpg-border rounded-2xl p-3 space-y-2.5">
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+            <input id="schedule-search" type="text" oninput="renderScheduleList()" placeholder="성경 권명(예: 창세기, 시편) 또는 날짜 검색..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition" />
+          </div>
+
+          <!-- Status Filter Buttons -->
+          <div class="grid grid-cols-4 gap-1.5" id="status-filter-group">
+            <button data-status="all" onclick="setStatusFilter('all')" class="status-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">전체</button>
+            <button data-status="todo" onclick="setStatusFilter('todo')" class="status-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">미완료</button>
+            <button data-status="missed" onclick="setStatusFilter('missed')" class="status-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-rose-300 hover:bg-slate-700 transition">누락만</button>
+            <button data-status="done" onclick="setStatusFilter('done')" class="status-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-300 hover:bg-slate-700 transition">완료만</button>
+          </div>
+
+          <!-- Month Pills -->
+          <div id="month-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Result Count -->
+        <div class="flex justify-between items-center px-1 text-xs text-slate-400">
+          <span id="schedule-count-label">총 344개 퀘스트</span>
+          <span>노트 아이콘을 누르면 팝업으로 열립니다</span>
+        </div>
+
+        <!-- Compact Quest List -->
+        <div id="schedule-list" class="space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 66권 도감 & 업적 ==================== -->
+      <section id="tab-codex" class="hidden space-y-5">
+        
+        <!-- Achievements Section -->
+        <div class="bg-rpg-card border border-rpg-border rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-extrabold text-amber-300 flex items-center gap-2">
+              <span>🏅</span> 나의 업적 & 배지
+            </h2>
+            <span id="achievement-summary" class="text-xs font-bold text-slate-400">0 / 8 달성</span>
+          </div>
+          <div id="achievements-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- 66 Books Conquest Codex -->
+        <div class="bg-rpg-card border border-rpg-border rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              <span>📚</span> 66권 성경 정복 도감
+            </h2>
+            <span class="text-[11px] text-slate-400">권 클릭 시 핵심 가이드 보기</span>
+          </div>
+
+          <!-- Old Testament -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-extrabold text-amber-400 uppercase tracking-wider">구약 성경 (39권)</h3>
+              <span id="codex-ot-summary" class="text-xs text-slate-400">0 / 39 완독</span>
+            </div>
+            <div id="codex-ot-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- New Testament -->
+          <div class="pt-3 border-t border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">신약 성경 (27권)</h3>
+              <span id="codex-nt-summary" class="text-xs text-slate-400">0 / 27 완독</span>
+            </div>
+            <div id="codex-nt-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-[#0d1424]/95 backdrop-blur-md border-t border-slate-800 z-40">
+    <div class="max-w-2xl mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-amber-400 transition">
+        <span class="text-xl leading-none">⚔️</span>
+        <span class="text-[11px] font-bold">오늘의 퀘스트</span>
+      </button>
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <span class="text-xl leading-none">🗓️</span>
+        <span class="text-[11px] font-bold">전체 진도표</span>
+      </button>
+      <button onclick="switchTab('codex')" id="nav-codex" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+        <span class="text-xl leading-none">🏆</span>
+        <span class="text-[11px] font-bold">도감 & 업적</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: 스터디 노트 & 묵상 메모 ==================== -->
+  <div id="note-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-rpg-card border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col shadow-2xl animate-pop">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <span id="modal-note-date" class="text-xs font-bold text-amber-400">2026-12-12 (토) · 1독</span>
+          <h3 id="modal-note-title" class="text-base font-extrabold text-white mt-0.5">창세기 16~20장 / 마태복음 6장</h3>
+        </div>
+        <button onclick="closeNoteModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Study Note View / Edit -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-emerald-400">📖 성경 스터디 노트</span>
+            <button id="btn-toggle-edit-note" onclick="toggleEditStudyNote()" class="text-xs font-semibold text-amber-400 hover:text-amber-300 underline">직접 편집</button>
+          </div>
+          <div id="modal-note-content" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-sm text-slate-200 leading-relaxed whitespace-pre-line"></div>
+          <div id="modal-note-editor-wrap" class="hidden space-y-2">
+            <textarea id="modal-note-textarea" rows="8" class="w-full p-3 rounded-xl bg-slate-950 border border-amber-500/50 text-sm text-slate-100 leading-relaxed focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+              <button onclick="toggleEditStudyNote(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">취소</button>
+              <button onclick="saveCustomStudyNote()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-xs font-bold text-slate-950">노트 저장</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personal Meditation Memo -->
+        <div class="pt-2 border-t border-slate-800">
+          <label for="modal-memo-textarea" class="block text-xs font-extrabold text-sky-400 mb-2">✍️ 나의 묵상 & 기도 메모</label>
+          <textarea id="modal-memo-textarea" rows="3" placeholder="오늘 말씀을 읽으며 받은 은혜나 적용할 점을 자유롭게 적어보세요..." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 border-t border-slate-800 flex gap-2 shrink-0">
+        <button onclick="savePersonalMemo()" class="flex-1 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition active:scale-95">
+          💾 묵상 메모 저장
+        </button>
+        <button onclick="closeNoteModal()" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 레벨업 축하 ==================== -->
+  <div id="levelup-modal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-[#1e293b] to-[#0f172a] border-2 border-amber-400 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl pulse-gold animate-pop">
+      <div class="text-5xl mb-2">🎉</div>
+      <p class="text-xs font-extrabold tracking-widest text-amber-400 uppercase">LEVEL UP!</p>
+      <h3 id="levelup-new-level" class="text-3xl font-extrabold text-white mt-1">Lv.2 달성!</h3>
+      <div id="levelup-avatar" class="w-20 h-20 mx-auto my-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-4xl">
+        📜
+      </div>
+      <p class="text-sm text-slate-300">칭호: <strong id="levelup-title" class="text-amber-300">말씀의 입문자</strong></p>
+      <p class="text-xs text-slate-400 mt-1.5">꾸준한 말씀 묵상으로 영적 근육이 자라고 있습니다!</p>
+      <button onclick="closeLevelUpModal()" class="mt-5 w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition active:scale-95">
+        계속 정진하기 ⚔️
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 성경 권별 가이드 ==================== -->
+  <div id="book-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-rpg-card border border-slate-700 rounded-3xl p-5 max-w-sm w-full shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="book-modal-name" class="text-lg font-extrabold text-amber-300">창세기</h3>
+        <button onclick="closeBookModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="book-modal-body" class="space-y-2.5 text-sm text-slate-200"></div>
+      <button onclick="closeBookModal()" class="mt-5 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">확인</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 설정 및 데이터 백업 ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-rpg-card border border-slate-700 rounded-3xl p-5 max-w-md w-full shadow-2xl animate-pop max-h-[88vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-white">⚙️ 데이터 백업 및 설정</h3>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Google Sheet Sync (Optional) -->
+      <div class="space-y-2 pb-3 border-b border-slate-800">
+        <p class="text-xs font-bold text-emerald-400">🔗 구글 시트(체크표) 양방향 실시간 연동</p>
+        <p class="text-xs text-slate-400">Apps Script 웹앱 URL을 입력하면 '체크표' 탭, 구글 캘린더, RPG 게임이 서로 실시간 동기화됩니다.</p>
+        <div class="flex gap-2">
+          <input id="sync-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+          <button onclick="saveSyncUrl()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 transition">저장</button>
+        </div>
+        <button onclick="pullFromGoogleSheet(true)" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+          🔄 구글 시트(체크표)에서 최신 기록 불러오기
+        </button>
+      </div>
+
+      <!-- Export -->
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-amber-400">📤 데이터 내보내기 (JSON 백업)</p>
+        <p class="text-xs text-slate-400">기기 변경이나 브라우저 초기화에 대비해 진행 기록과 묵상 메모를 백업할 수 있습니다.</p>
+        <div class="flex gap-2">
+          <button onclick="exportBackupFile()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">파일 다운로드 (.json)</button>
+          <button onclick="copyBackupJson()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs transition">텍스트 복사</button>
+        </div>
+      </div>
+
+      <!-- Import -->
+      <div class="space-y-2 pt-3 border-t border-slate-800">
+        <p class="text-xs font-bold text-sky-400">📥 데이터 복원 (JSON 가져오기)</p>
+        <input type="file" id="import-file-input" accept=".json" onchange="importBackupFile(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-sky-300 hover:file:bg-slate-700" />
+        <textarea id="import-json-text" rows="3" placeholder="또는 백업 JSON 텍스트를 여기에 붙여넣으세요..." class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-sky-400"></textarea>
+        <button onclick="importBackupText()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition">텍스트로 복원하기</button>
+      </div>
+
+      <!-- Reset -->
+      <div class="space-y-2 pt-3 border-t border-slate-800">
+        <p class="text-xs font-bold text-rose-400">⚠️ 기록 초기화</p>
+        <div id="reset-confirm-box" class="hidden bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 space-y-2">
+          <p class="text-xs text-rose-200 font-semibold">정말 모든 완료 기록과 묵상 메모를 초기화할까요? 되돌릴 수 없습니다.</p>
+          <div class="flex gap-2">
+            <button onclick="executeResetData()" class="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">네, 초기화합니다</button>
+            <button onclick="toggleResetConfirm(false)" class="flex-1 py-2 rounded-lg bg-slate-800 text-slate-300 font-bold text-xs">취소</button>
+          </div>
+        </div>
+        <button id="btn-show-reset" onclick="toggleResetConfirm(true)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-rose-500/30 text-rose-300 font-bold text-xs transition">전체 기록 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // ============================================================
+    // 1. BIBLE DATA & 344-DAY SCHEDULE GENERATOR (EXACT BRESENHAM)
+    // ============================================================
+    const OT_BOOKS = [
+      ['창세기', 50], ['출애굽기', 40], ['레위기', 27], ['민수기', 36], ['신명기', 34],
+      ['여호수아', 24], ['사사기', 21], ['룻기', 4], ['사무엘상', 31], ['사무엘하', 24],
+      ['열왕기상', 22], ['열왕기하', 25], ['역대상', 29], ['역대하', 36], ['에스라', 10],
+      ['느헤미야', 13], ['에스더', 10], ['욥기', 42], ['시편', 150], ['잠언', 31],
+      ['전도서', 12], ['아가', 8], ['이사야', 66], ['예레미야', 52], ['예레미야애가', 5],
+      ['에스겔', 48], ['다니엘', 12], ['호세아', 14], ['요엘', 3], ['아모스', 9],
+      ['오바댜', 1], ['요나', 4], ['미가', 7], ['나훔', 3], ['하박국', 3],
+      ['스바냐', 3], ['학개', 2], ['스가랴', 14], ['말라기', 4]
+    ];
+
+    const NT_BOOKS = [
+      ['마태복음', 28], ['마가복음', 16], ['누가복음', 24], ['요한복음', 21], ['사도행전', 28],
+      ['로마서', 16], ['고린도전서', 16], ['고린도후서', 13], ['갈라디아서', 6], ['에베소서', 6],
+      ['빌립보서', 4], ['골로새서', 4], ['데살로니가전서', 5], ['데살로니가후서', 3], ['디모데전서', 6],
+      ['디모데후서', 4], ['디도서', 3], ['빌레몬서', 1], ['히브리서', 13], ['야고보서', 5],
+      ['베드로전서', 5], ['베드로후서', 3], ['요한일서', 5], ['요한이서', 1], ['요한삼서', 1],
+      ['유다서', 1], ['요한계시록', 22]
+    ];
+
+    // 66권 핵심 가이드 (자동 스터디 노트 & 도감 팝업용)
+    const BOOK_GUIDES = {
+      '창세기': { author: '모세', theme: '창조, 타락, 언약의 시작', point: '아브라함·이삭·야곱·요셉을 통해 구원의 역사를 시작하시는 하나님을 주목하세요.' },
+      '출애굽기': { author: '모세', theme: '구원, 시내산 언약, 성막', point: '노예였던 백성을 구원해 거룩한 제사장 나라로 세우시는 은혜의 여정입니다.' },
+      '레위기': { author: '모세', theme: '거룩함과 제사 규례', point: '죄인인 인간이 거룩하신 하나님과 동행하는 법(5대 제사와 절기)을 배웁니다.' },
+      '민수기': { author: '모세', theme: '광야 훈련과 신실하신 인도', point: '불평과 불신앙 속에서도 약속을 포기하지 않으시는 하나님을 만나보세요.' },
+      '신명기': { author: '모세', theme: '율법 재선포와 사랑의 순종', point: '가나안 입성 전 다음 세대에게 전하는 모세의 마지막 설교(쉐마)입니다.' },
+      '여호수아': { author: '여호수아', theme: '약속의 땅 정복과 분배', point: '강하고 담대한 믿음으로 말씀에 순종할 때 약속이 성취됩니다.' },
+      '사사기': { author: '사무엘(전승)', theme: '영적 암흑기와 반복되는 구원', point: '왕이 없어 자기 소견대로 행할 때 찾아오는 혼란과 하나님의 긍휼을 봅니다.' },
+      '룻기': { author: '사무엘(전승)', theme: '변함없는 사랑(헤세드)과 구속', point: '어두운 사사 시대에 별처럼 빛나는 이방 여인 룻과 보아스의 은혜입니다.' },
+      '사무엘상': { author: '사무엘·나단·갓', theme: '왕정 시대의 시작 (사울과 다윗)', point: '외모가 아닌 중심을 보시는 하나님 앞에서 순종의 가치를 배웁니다.' },
+      '사무엘하': { author: '나단·갓', theme: '다윗 왕국의 영광과 시련', point: '다윗 언약의 축복과 죄의 뼈아픈 결과, 그리고 진정한 회개를 다룹니다.' },
+      '열왕기상': { author: '예레미야(전승)', theme: '솔로몬 성전과 왕국의 분열', point: '지혜의 왕 솔로몬의 전성기와 우상숭배로 인한 남북 분열, 엘리야의 활약입니다.' },
+      '열왕기하': { author: '예레미야(전승)', theme: '남북 왕국의 쇠퇴와 포로', point: '선지자들의 경고에도 돌이키지 않은 결과와 히스기야·요시야의 개혁을 봅니다.' },
+      '역대상': { author: '에스라(전승)', theme: '다윗 중심의 예배와 성전 준비', point: '포로 귀환 후 백성들에게 언약의 정체성과 예배의 중요성을 일깨웁니다.' },
+      '역대하': { author: '에스라(전승)', theme: '남유다 왕들과 성전 회복', point: '스스로 낮추고 기도할 때 고치시는 하나님(7:14)의 약속이 핵심입니다.' },
+      '에스라': { author: '에스라', theme: '포로 귀환과 성전 재건·말씀 부흥', point: '무너진 성전과 신앙을 말씀 연구와 준행으로 다시 세우는 이야기입니다.' },
+      '느헤미야': { author: '느헤미야', theme: '예루살렘 성벽 재건과 개혁', point: '기도와 행동이 결합된 리더십으로 52일 만에 성벽을 완공합니다.' },
+      '에스더': { author: '모르드개(전승)', theme: '보이지 않는 하나님의 섭리', point: '위기 속에서 "죽으면 죽으리이다"라고 결단한 에스더를 통해 민족을 구하십니다.' },
+      '욥기': { author: '미상', theme: '의인의 고난과 하나님의 주권', point: '이해할 수 없는 고난 속에서 창조주 하나님을 인격적으로 만나는 여정입니다.' },
+      '시편': { author: '다윗 외', theme: '인생의 모든 감정을 담은 기도와 찬양', point: '기쁨·탄식·회개·감사 등 솔직한 마음을 하나님께 올려드리는 기도서입니다.' },
+      '잠언': { author: '솔로몬 외', theme: '여호와를 경외하는 삶의 지혜', point: '일상의 언어, 관계, 재정, 근면함에 대한 실제적인 지혜를 얻습니다.' },
+      '전도서': { author: '솔로몬', theme: '해 아래 인생의 헛됨과 참된 의미', point: '유한한 인생에서 창조주 하나님을 기억하고 경외하는 것이 본분입니다.' },
+      '아가': { author: '솔로몬', theme: '순수하고 열정적인 사랑의 노래', point: '부부의 아름다운 사랑이자, 그리스도와 교회의 친밀한 사랑을 묵상합니다.' },
+      '이사야': { author: '이사야', theme: '심판의 경고와 메시아의 위로', point: '고난받는 종(53장)과 새 하늘과 새 땅을 예언하는 구약의 복음서입니다.' },
+      '예레미야': { author: '예레미야', theme: '눈물의 경고와 새 언약의 약속', point: '유다의 멸망을 눈물로 경고하며 마음에 새길 "새 언약"(31장)을 선포합니다.' },
+      '예레미야애가': { author: '예레미야', theme: '무너진 예루살렘을 향한 애가', point: '절망의 폐허 속에서도 아침마다 새로운 하나님의 신실하심을 붙듭니다.' },
+      '에스겔': { author: '에스겔', theme: '하나님의 영광과 마른 뼈의 회복', point: '바벨론 포로지에서 성령으로 새 생명이 살아나는 환상(37장)을 전합니다.' },
+      '다니엘': { author: '다니엘', theme: '이방 땅의 신앙 절개와 하나님 나라', point: '사자 굴과 풀무 불 앞에서도 뜻을 정해 하나님께 충성하는 믿음입니다.' },
+      '호세아': { author: '호세아', theme: '끝까지 포기하지 않는 신랑의 사랑', point: '배신한 이스라엘을 다시 값 주고 사시는 하나님의 애절한 사랑입니다.' },
+      '요엘': { author: '요엘', theme: '여호와의 날과 성령 강림 예언', point: '옷이 아닌 마음을 찢고 회개할 때 만민에게 성령을 부어주십니다.' },
+      '아모스': { author: '아모스', theme: '사회 정의와 참된 예배', point: '오직 정의를 물 같이, 공의를 마르지 않는 강 같이 흐르게 하라 외칩니다.' },
+      '오바댜': { author: '오바댜', theme: '교만한 에돔의 심판과 시온의 구원', point: '형제의 고난을 방관하고 교만했던 에돔을 향한 공의로운 심판입니다.' },
+      '요나': { author: '요나', theme: '이방인을 향한 하나님의 긍휼', point: '원수 같은 니느웨마저 회개하면 용서하시는 하나님의 넓은 마음을 배웁니다.' },
+      '미가': { author: '미가', theme: '정의·인자·겸손과 베들레헴의 왕', point: '베들레헴에서 나실 메시아를 예언하며 하나님이 원하시는 삶을 요약합니다.' },
+      '나훔': { author: '나훔', theme: '잔혹한 앗수르(니느웨)의 멸망', point: '억압받는 백성을 위로하시며 악을 반드시 심판하시는 하나님의 공의입니다.' },
+      '하박국': { author: '하박국', theme: '의인은 믿음으로 말미암아 살리라', point: '불의한 현실에 질문하다가 "없을지라도 감사"하는 찬양으로 나아갑니다.' },
+      '스바냐': { author: '스바냐', theme: '여호와의 날과 남은 자의 기쁨', point: '너로 말미암아 기쁨을 이기지 못하시는 하나님(3:17)의 사랑을 노래합니다.' },
+      '학개': { author: '학개', theme: '중단된 성전 재건 촉구', point: '내 집보다 하나님의 집을 먼저 세울 때 부어주시는 은혜를 선포합니다.' },
+      '스가랴': { author: '스가랴', theme: '환상과 나귀 타고 오실 메시아', point: '힘과 능이 아닌 오직 하나님의 영으로 성전과 나라가 회복됩니다.' },
+      '말라기': { author: '말라기', theme: '변질된 예배 회복과 메시아의 길 예비', point: '구약의 마지막 책으로, 형식적 예배를 경고하며 의로운 해의 도래를 알립니다.' },
+      '마태복음': { author: '마태', theme: '왕으로 오신 메시아 예수 그리스도', point: '구약의 예언을 성취하신 예수님의 산상수훈과 천국 비유, 지상대명령에 집중하세요.' },
+      '마가복음': { author: '마가', theme: '고난받고 섬기는 종 예수님', point: '가장 속도감 있게 예수님의 기적과 십자가의 길을 생생히 따라갑니다.' },
+      '누가복음': { author: '누가', theme: '소외된 자를 찾아오신 인자의 구원', point: '가난한 자, 이방인, 죄인을 품으시는 주님의 따뜻한 긍휼이 돋보입니다.' },
+      '요한복음': { author: '사도 요한', theme: '하나님의 아들, 생명의 말씀 예수님', point: '7가지 표적과 "나는 ~이다" 선언을 통해 영생을 얻는 믿음을 배웁니다.' },
+      '사도행전': { author: '누가', theme: '성령의 권능과 땅 끝까지의 복음', point: '초대 교회의 탄생부터 바울의 로마 선교까지 멈추지 않는 복음의 역사입니다.' },
+      '로마서': { author: '사도 바울', theme: '오직 믿음으로 의롭게 되는 복음', point: '기독교 복음의 가장 체계적인 설명과 구원받은 성도의 실천적 삶입니다.' },
+      '고린도전서': { author: '사도 바울', theme: '분열된 교회의 치유와 사랑·부활', point: '십자가의 도, 성령의 은사, 사랑장(13장), 부활장(15장)이 빛납니다.' },
+      '고린도후서': { author: '사도 바울', theme: '약함 중에 온전해지는 하나님의 능력', point: '질그릇에 담긴 보배와 위로의 하나님을 전하는 바울의 진솔한 고백입니다.' },
+      '갈라디아서': { author: '사도 바울', theme: '율법이 아닌 오직 은혜와 자유', point: '그리스도 안에서 누리는 참된 자유와 성령의 9가지 열매를 강조합니다.' },
+      '에베소서': { author: '사도 바울', theme: '그리스도의 몸 된 교회의 영광', point: '하나님의 걸작품인 성도의 정체성과 하나님의 전신갑주를 배웁니다.' },
+      '빌립보서': { author: '사도 바울', theme: '감옥에서도 넘치는 주 안의 기쁨', point: '겸손하신 그리스도의 마음을 품고 어떤 형편에서도 자족하는 비결입니다.' },
+      '골로새서': { author: '사도 바울', theme: '만물의 으뜸이신 그리스도의 충만함', point: '다른 철학이 아닌 오직 그리스도 한 분만으로 충분함을 선포합니다.' },
+      '데살로니가전서': { author: '사도 바울', theme: '재림 소망과 거룩한 일상', point: '항상 기뻐하고 쉬지 말고 기도하며 범사에 감사하는 성도의 삶입니다.' },
+      '데살로니가후서': { author: '사도 바울', theme: '환난 중의 인내와 깨어 일함', point: '종말에 대한 오해를 바로잡고 흔들림 없이 성실히 살아가도록 격려합니다.' },
+      '디모데전서': { author: '사도 바울', theme: '건강한 교회 질서와 경건의 훈련', point: '젊은 목회자 디모데에게 전하는 바른 교훈과 지도자의 덕목입니다.' },
+      '디모데후서': { author: '사도 바울', theme: '바울의 마지막 유언과 복음 계승', point: '선한 싸움을 싸우고 달려갈 길을 마치는 충성된 일꾼의 자세입니다.' },
+      '디도서': { author: '사도 바울', theme: '바른 교훈과 선한 행실의 조화', point: '은혜로 구원받은 성도가 세상 속에서 선한 일에 열심 내야 함을 가르칩니다.' },
+      '빌레몬서': { author: '사도 바울', theme: '복음 안에서의 용서와 형제 사랑', point: '도망친 노예 오네시모를 사랑받는 형제로 품어달라는 감동적 편지입니다.' },
+      '히브리서': { author: '미상', theme: '영원한 대제사장 예수 그리스도의 우월성', point: '흔들리는 성도들에게 믿음의 선진들(11장)을 보며 주님만 바라보라 권면합니다.' },
+      '야고보서': { author: '야고보', theme: '행함으로 증명되는 살아 있는 믿음', point: '시험을 이기는 지혜, 혀의 절제, 가난한 이웃을 향한 실천적 신앙입니다.' },
+      '베드로전서': { author: '사도 베드로', theme: '고난 속의 산 소망과 왕 같은 제사장', point: '나그네 같은 세상에서 박해를 이겨내는 거룩한 성도의 정체성입니다.' },
+      '베드로후서': { author: '사도 베드로', theme: '거짓 교사 경계와 은혜 안의 성장', point: '주의 날을 사모하며 거룩한 행실과 경건함으로 깨어 있으라 권면합니다.' },
+      '요한일서': { author: '사도 요한', theme: '빛과 사랑이신 하나님과의 사귐', point: '말과 혀가 아닌 행함과 진실함으로 서로 사랑하는 것이 참 믿음의 증거입니다.' },
+      '요한이서': { author: '사도 요한', theme: '진리 안에서 행하는 사랑과 분별', point: '사랑을 실천하되 복음의 진리를 훼손하는 거짓 가르침은 단호히 경계합니다.' },
+      '요한삼서': { author: '사도 요한', theme: '진리의 동역자들을 환대하는 섬김', point: '가이오처럼 순회 전도자들을 따뜻하게 돕는 선한 청지기의 본을 봅니다.' },
+      '유다서': { author: '유다', theme: '단번에 주신 믿음의 도를 위한 싸움', point: '배교와 유혹의 시대에 거룩한 믿음 위에 자신을 세우도록 촉구합니다.' },
+      '요한계시록': { author: '사도 요한', theme: '어린양의 최종 승리와 새 예루살렘', point: '환난 끝에는 반드시 주님의 완전한 승리와 눈물 없는 영원한 나라가 임합니다.' }
+    };
+
+    // 12월(12/12~12/31) 상세 스터디 노트 기본 내장
+    const DEFAULT_DEC_NOTES = {
+      '2026-12-12': `📖 [구약] 창세기 16~20장\n• 배경지식: 고대 근동 관습상 본처가 아이를 못 낳으면 여종을 통해 후사를 잇는 것이 합법이었습니다(하갈 사건). 할례는 하나님 백성 됨의 언약 표징입니다.\n• 핵심 포인트: 아브람에서 아브라함으로 이름이 바뀌고, 소돔과 고모라 심판 앞에서 아브라함의 중보기도가 펼쳐집니다.\n\n📖 [신약] 마태복음 6장\n• 배경지식: 당시 유대 경건의 세 기둥인 구제·기도·금식을 바리새인의 외식과 대조해 가르치십니다.\n• 핵심 포인트: 주기도문의 핵심과 '먼저 그의 나라와 의를 구하라'는 염려 극복의 원리를 배웁니다.\n\n💡 오늘의 묵상 질문: 사람에게 보이려는 경건이 아니라 하나님 앞에서 드리는 나만의 은밀한 경건은 무엇인가요?`,
+      '2026-12-13': `📖 [구약] 창세기 21~25장\n• 배경지식: 모리아 산은 훗날 예루살렘 성전이 세워지는 곳입니다. 브엘세바는 '맹세의 우물'이라는 뜻입니다.\n• 핵심 포인트: 약속의 아들 이삭의 출생과 모리아 산의 순종(여호와 이레), 그리고 리브가와의 결혼으로 언약이 계승됩니다.\n\n📖 [신약] 마태복음 7~8장\n• 배경지식: 산상수훈의 결론(7장)에 이어, 예수님이 말씀뿐 아니라 실제 권능으로 병자와 귀신을 고치시는 장면(8장)이 이어집니다.\n• 핵심 포인트: 반석 위에 집을 짓는 '행하는 믿음'과 이방인 백부장의 겸손한 믿음이 돋보입니다.\n\n💡 오늘의 묵상 질문: 내 삶의 가장 소중한 것을 하나님께 맡겨드려야 할 영역은 어디인가요?`,
+      '2026-12-14': `📖 [구약] 창세기 26~30장\n• 배경지식: 고대 근동에서 장자권은 두 배의 유산과 가문의 영적 대표권을 의미했습니다. 벧엘은 '하나님의 집'이라는 뜻입니다.\n• 핵심 포인트: 이삭의 우물 양보(르호봇), 야곱의 벧엘 사닥다리 환상, 하란에서 14년간의 연단과 열두 아들의 출생이 기록됩니다.\n\n📖 [신약] 마태복음 9~10장\n• 배경지식: 세리 마태는 당시 유대인들에게 매국노로 취급받던 직업이었으나 예수님의 제자로 부름받습니다.\n• 핵심 포인트: 추수할 일꾼을 부르시며 열두 제자를 세우시고, 제자도의 대가와 사명을 가르치십니다.\n\n💡 오늘의 묵상 질문: 나의 연약함과 실수 속에서도 하나님이 나를 빚어가고 계심을 느끼는 순간은 언제인가요?`,
+      '2026-12-15': `📖 [구약] 창세기 31~36장\n• 배경지식: 얍복 강은 요단강 동편의 지류로, 야곱이 고향 가나안으로 돌아오기 전 마지막 관문이었습니다.\n• 핵심 포인트: 얍복 강 씨름을 통해 '야곱(발꿈치를 잡은 자)'이 '이스라엘(하나님과 겨루어 이긴 자)'로 변화되고 형 에서와 화해합니다.\n\n📖 [신약] 마태복음 11장\n• 배경지식: 옥에 갇힌 세례 요한이 예수님이 메시아가 맞는지 제자들을 보내 확인하는 장면입니다.\n• 핵심 포인트: 수고하고 무거운 짐 진 자들을 부르시며 '내 멍에는 쉽고 가볍다'고 위로하십니다.\n\n💡 오늘의 묵상 질문: 지금 내가 내려놓고 예수님의 쉼을 얻어야 할 무거운 짐은 무엇인가요?`,
+      '2026-12-16': `📖 [구약] 창세기 37~41장\n• 배경지식: 채색옷은 아버지의 특별한 편애와 후계자 지명을 뜻했습니다. 애굽의 총리는 바로 다음가는 제2인자였습니다.\n• 핵심 포인트: 요셉이 노예와 감옥이라는 바닥을 지나면서도 하나님과 동행(형통)하며 결국 애굽의 총리가 됩니다.\n\n📖 [신약] 마태복음 12~13장\n• 배경지식: 안식일 논쟁으로 바리새인과의 갈등이 깊어지며, 예수님은 천국을 7가지 비유로 설명하십니다.\n• 핵심 포인트: 씨 뿌리는 자, 겨자씨, 감추인 보화 비유를 통해 하나님 나라의 비밀과 가치를 드러내십니다.\n\n💡 오늘의 묵상 질문: 내 마음 밭은 지금 말씀의 씨앗이 자라기 좋은 '옥토' 상태인가요?`,
+      '2026-12-17': `📖 [구약] 창세기 42~47장\n• 배경지식: 고센 땅은 나일강 삼각주 동쪽의 비옥한 목초지로, 목축을 하는 이스라엘 가족이 애굽인과 구별되어 살기에 최적이었습니다.\n• 핵심 포인트: 요셉이 형들의 회개를 확인하고 용서하며, 야곱의 온 가족 70명이 애굽으로 이주합니다.\n\n📖 [신약] 마태복음 14장\n• 배경지식: 오병이어 기적은 사복음서 모두에 기록된 유일한 기적으로, 광야의 만나를 연상시킵니다.\n• 핵심 포인트: 오병이어로 오천 명을 먹이시고, 풍랑 이는 바다 위를 걸어오시며 두려워하는 제자들을 붙드십니다.\n\n💡 오늘의 묵상 질문: 풍랑 같은 현실 속에서 예수님께 시선을 고정하지 못하고 흔들리는 부분은 무엇인가요?`,
+      '2026-12-18': `📖 [구약] 창세기 48~50장, 출애굽기 1~2장\n• 배경지식: 창세기 끝과 출애굽기 시작 사이에는 약 400년의 시간이 흐르며, 애굽에 요셉을 알지 못하는 새 왕조가 들어섭니다.\n• 핵심 포인트: 요셉의 '악을 선으로 바꾸시는 하나님' 고백으로 창세기가 닫히고, 모세의 출생과 미디안 광야 도피로 출애굽기가 열립니다.\n\n📖 [신약] 마태복음 15~16장\n• 배경지식: 가이사랴 빌립보는 이방 신전과 황제 숭배가 가득한 도시였는데, 바로 그곳에서 베드로의 신앙고백이 나옵니다.\n• 핵심 포인트: '주는 그리스도시요 살아 계신 하나님의 아들이시니이다'라는 고백과 십자가를 지고 따르는 제자도가 선포됩니다.\n\n💡 오늘의 묵상 질문: 내 삶에서 고백하는 '예수님은 나에게 누구신가'에 대한 대답은 무엇인가요?`,
+      '2026-12-19': `📖 [구약] 출애굽기 3~8장\n• 배경지식: '스스로 있는 자(여호와)'는 영원히 자존하시며 언약을 신실하게 지키시는 하나님을 뜻합니다. 10재앙은 애굽의 우상들을 심판하는 사건입니다.\n• 핵심 포인트: 떨기나무 불꽃 가운데 모세를 부르시고, 피·개구리·이·파리 재앙으로 하나님의 주권을 드러내십니다.\n\n📖 [신약] 마태복음 17장\n• 배경지식: 변화산에 나타난 모세(율법 대표)와 엘리야(선지자 대표)는 예수님이 구약의 완성자임을 보여줍니다.\n• 핵심 포인트: 변화산의 영광과 '겨자씨 한 알만한 믿음'의 능력을 가르치십니다.\n\n💡 오늘의 묵상 질문: 내 능력의 한계를 핑계 대며 하나님의 부르심을 미루고 있는 일은 없나요?`,
+      '2026-12-20': `📖 [구약] 출애굽기 9~13장\n• 배경지식: 유월절(Passover)은 어린양의 피를 문설주에 발라 죽음의 심판이 넘어간 사건으로, 훗날 예수님의 십자가 대속을 예표합니다.\n• 핵심 포인트: 마지막 장자 재앙 후 430년 만에 출애굽이 이루어지며, 구름기둥과 불기둥이 백성을 인도합니다.\n\n📖 [신약] 마태복음 18장\n• 배경지식: 당시 일만 달란트는 평생 갚을 수 없는 천문학적 액수로, 하나님께 받은 용서의 크기를 상징합니다.\n• 핵심 포인트: 어린아이 같은 겸손과 '일흔 번씩 일곱 번' 용서하라는 공동체의 원리를 가르치십니다.\n\n💡 오늘의 묵상 질문: 하나님께 받은 큰 용서를 기억하며 내가 오늘 용서해야 할 사람은 누구인가요?`,
+      '2026-12-21': `📖 [구약] 출애굽기 14~18장\n• 배경지식: 광야는 물과 양식이 전혀 없어 오직 하나님만 의지해야 생존할 수 있는 훈련의 장소입니다.\n• 핵심 포인트: 홍해 도하, 마라의 쓴 물, 매일 내리는 만나, 반석의 생수, 아말렉과의 전쟁(여호와 닛시)을 통해 하나님을 경험합니다.\n\n📖 [신약] 마태복음 19~20장\n• 배경지식: 포도원 품꾼 비유에서 늦게 온 일꾼에게도 하루 품삯을 주신 것은 공로가 아닌 '하나님의 은혜'를 강조합니다.\n• 핵심 포인트: 부자 청년의 고민과 '섬김을 받으려 함이 아니라 섬기려 왔다'는 예수님의 리더십이 드러납니다.\n\n💡 오늘의 묵상 질문: 광야 같은 상황에서도 원망 대신 '여호와 닛시'를 신뢰하며 감사할 제목은 무엇인가요?`,
+      '2026-12-22': `📖 [구약] 출애굽기 19~23장\n• 배경지식: 시내산 언약은 출애굽한 백성을 '제사장 나라, 거룩한 백성'으로 세우시는 공식 언약식입니다.\n• 핵심 포인트: 십계명(20장)은 구원받은 백성이 하나님과 이웃을 사랑하며 살아가는 자유의 법입니다.\n\n📖 [신약] 마태복음 21~22장\n• 배경지식: 나귀를 타고 예루살렘에 입성하신 것은 스가랴 선지자의 예언(평화의 왕)을 성취하신 것입니다.\n• 핵심 포인트: 성전 정화 사건과 '하나님 사랑, 이웃 사랑'이라는 가장 큰 계명을 선포하십니다.\n\n💡 오늘의 묵상 질문: 오늘 내가 만나는 이웃에게 하나님의 사랑을 구체적으로 전할 방법은 무엇인가요?`,
+      '2026-12-23': `📖 [구약] 출애굽기 24~29장\n• 배경지식: 성막은 거룩하신 하나님이 죄인인 백성 한가운데 거하시기 위해 직접 설계하신 이동식 성전입니다.\n• 핵심 포인트: 언약궤, 떡상, 등잔대, 제사장의 의복 등 모든 기구가 하나님께 나아가는 은혜의 통로를 상징합니다.\n\n📖 [신약] 마태복음 23장\n• 배경지식: '회칠한 무덤'은 겉은 하얗고 깨끗해 보이지만 속은 썩어 있는 외식적 신앙을 꼬집는 표현입니다.\n• 핵심 포인트: 서기관과 바리새인의 위선을 책망하시며, 신앙의 본질은 정의·긍휼·믿음임을 강조하십니다.\n\n💡 오늘의 묵상 질문: 내 신앙의 겉모습과 속마음이 일치하도록 점검해야 할 부분은 어디인가요?`,
+      '2026-12-24': `📖 [구약] 출애굽기 30~34장\n• 배경지식: 금송아지 사건은 눈에 보이지 않는 하나님을 눈에 보이는 애굽의 우상 형태로 바꾸려 한 죄였습니다.\n• 핵심 포인트: 백성의 배반에도 모세의 중보기도로 언약이 갱신되며, 하나님은 '자비롭고 은혜롭고 노하기를 더디하시는 분'으로 자신을 계시하십니다.\n\n📖 [신약] 마태복음 24~25장\n• 배경지식: 감람산 설교로, 예루살렘 멸망과 예수님의 재림을 준비하는 성도의 태도를 다룹니다.\n• 핵심 포인트: 열 처녀, 달란트, 양과 염소 비유를 통해 깨어 충성하며 작은 자를 섬기는 삶을 촉구하십니다.\n\n💡 오늘의 묵상 질문: 하나님이 내게 맡기신 달란트(재능·시간·물질)를 지금 어떻게 사용하고 있나요?`,
+      '2026-12-25': `📖 [구약] 출애굽기 35~40장\n• 배경지식: 브살렐과 오홀리압은 하나님의 영으로 충만해 성막 제작의 지혜와 재주를 받은 장인들입니다.\n• 핵심 포인트: 백성들의 자원하는 헌신으로 성막이 완성되고, 여호와의 영광이 성막에 충만하게 임하며 출애굽기가 마무리됩니다.\n\n📖 [신약] 마태복음 26장\n• 배경지식: 유월절 만찬 자리에서 예수님은 떡과 잔을 통해 새 언약(성찬)을 제정하십니다.\n• 핵심 포인트: 향유를 부은 여인의 헌신, 겟세마네 동산의 간절한 기도, 그리고 잡히심과 베드로의 부인이 기록됩니다.\n\n💡 오늘의 묵상 질문: '나의 원대로 마시옵고 아버지의 원대로 하옵소서'라고 기도해야 할 나의 겟세마네는 어디인가요?`,
+      '2026-12-26': `📖 [구약] 레위기 1~5장\n• 배경지식: 레위기는 거룩하신 하나님과 동행하는 법을 다루며, 5대 제사(번제·소제·화목제·속죄제·속건제)로 시작합니다.\n• 핵심 포인트: 제사는 단순한 의식이 아니라 죄 사함, 헌신, 하나님과의 화목을 회복하는 은혜의 수단입니다.\n\n📖 [신약] 마태복음 27~28장\n• 배경지식: 예수님이 운명하실 때 성소 휘장이 위로부터 아래로 찢어진 것은 누구나 하나님께 직접 나아갈 길이 열렸음을 뜻합니다.\n• 핵심 포인트: 십자가의 죽음과 부활, 그리고 '모든 민족을 제자로 삼으라'는 지상대명령으로 마태복음이 완성됩니다.\n\n💡 오늘의 묵상 질문: 세상 끝날까지 나와 항상 함께하신다는 부활하신 주님의 약속이 오늘 어떤 힘이 되나요?`,
+      '2026-12-27': `📖 [구약] 레위기 6~11장\n• 배경지식: 아론의 두 아들 나답과 아비후의 사건(10장)은 하나님이 명하신 방식대로 거룩하게 예배해야 함을 엄중히 보여줍니다.\n• 핵심 포인트: 제사장 위임식과 정결한 음식·부정한 음식 규례를 통해 일상 속 구별됨(거룩)을 가르칩니다.\n\n📖 [신약] 마가복음 1장\n• 배경지식: 마가복음은 가장 짧고 속도감 있는 복음서로, '곧(즉시)'이라는 단어가 자주 등장하며 행동하시는 종 예수님을 그립니다.\n• 핵심 포인트: 세례와 시험, 제자 부르심, 병자 치유, 그리고 새벽 미명에 한적한 곳에서 기도하시는 예수님의 하루를 보여줍니다.\n\n💡 오늘의 묵상 질문: 바쁜 일상 속에서도 예수님처럼 하나님과 독대하는 '한적한 곳'의 시간을 지키고 있나요?`,
+      '2026-12-28': `📖 [구약] 레위기 12~16장\n• 배경지식: 16장의 대속죄일(욤 키푸르)은 일 년에 단 한 번 대제사장이 지성소에 들어가 온 백성의 죄를 속죄하는 가장 중요한 날입니다.\n• 핵심 포인트: 정결 규례는 죄의 오염을 깨닫게 하며, 아사셀 염소는 백성의 죄를 짊어지고 광야로 나가는 대속을 상징합니다.\n\n📖 [신약] 마가복음 2장\n• 배경지식: 당시 유대인들은 죄를 용서하는 권한은 오직 하나님께만 있다고 믿었기에 예수님의 사죄 선언에 충격을 받았습니다.\n• 핵심 포인트: 지붕을 뚫은 친구들의 믿음으로 중풍병자를 고치시고, '의인이 아니라 죄인을 부르러 왔다'고 선포하십니다.\n\n💡 오늘의 묵상 질문: 내가 지금 지붕을 뚫는 간절함으로 주님께 데려가야 할 영혼은 누구인가요?`,
+      '2026-12-29': `📖 [구약] 레위기 17~21장\n• 배경지식: '피에 생명이 있으므로' 피를 먹지 말라는 규례는 생명의 존엄성과 속죄의 원리를 담고 있습니다.\n• 핵심 포인트: '내가 거룩하니 너희도 거룩하라'는 핵심 주제가 반복되며, 가난한 자 배려와 이웃 사랑의 구체적 실천이 강조됩니다.\n\n📖 [신약] 마가복음 3~4장\n• 배경지식: 갈릴리 바다는 지형 특성상 갑작스러운 돌풍이 자주 불어 숙련된 어부들도 두려워하는 곳이었습니다.\n• 핵심 포인트: 열두 사도를 '함께 있게 하시고 보내시려' 부르시며, 광풍을 잠잠케 하시는 창조주의 권능을 보이십니다.\n\n💡 오늘의 묵상 질문: 사역이나 일보다 먼저 '예수님과 함께 있는 시간'을 최우선으로 두고 있나요?`,
+      '2026-12-30': `📖 [구약] 레위기 22~26장\n• 배경지식: 23장의 7대 절기는 구속의 역사를 기억하는 달력이며, 25장의 희년(50년마다)은 빚 탕감과 땅 회복을 통해 하나님의 공의를 실현합니다.\n• 핵심 포인트: 순종에 따른 복과 불순종에 따른 징계를 통해 하나님과의 언약 관계가 생명의 길임을 일깨웁니다.\n\n📖 [신약] 마가복음 5~6장\n• 배경지식: 12년 혈루병 여인은 율법상 부정한 자로 격리되어 살았으나, 예수님의 옷자락을 만지며 육체와 영혼의 회복을 얻습니다.\n• 핵심 포인트: 귀신 들린 자, 혈루병 여인, 야이로의 딸을 살리시는 치유와 고향에서 배척받으시는 장면이 대조됩니다.\n\n💡 오늘의 묵상 질문: 절망적인 상황에서도 '두려워하지 말고 믿기만 하라'는 주님의 음성을 붙들고 있나요?`,
+      '2026-12-31': `📖 [구약] 레위기 27장, 민수기 1~5장\n• 배경지식: 민수기(Numbers)는 가나안 정복을 앞두고 20세 이상 싸울 만한 남자의 수를 계수한 것에서 유래한 이름입니다.\n• 핵심 포인트: 서원 규례로 레위기를 마치고, 성막을 중심으로 12지파가 질서 있게 진을 치며 하나님 중심의 광야 행진을 준비합니다.\n\n📖 [신약] 마가복음 7장\n• 배경지식: 바리새인들의 '장로들의 전통(손 씻기 등)'이 하나님의 본래 계명보다 우선시되던 시대상입니다.\n• 핵심 포인트: 사람을 더럽게 하는 것은 외부 음식이 아니라 마음에서 나오는 악한 생각임을 짚으시고, 수로보니게 여인의 믿음을 칭찬하십니다.\n\n💡 오늘의 묵상 질문: 올 한 해를 마무리하며 내 삶의 진영 한가운데(성막 자리)에 하나님을 모시고 있는지 돌아봅시다.`
+    };
+
+    function flattenChapters(books) {
+      const list = [];
+      books.forEach(([book, count]) => {
+        for (let ch = 1; ch <= count; ch++) list.push({ book, ch });
+      });
+      return list;
+    }
+
+    function formatRange(chapters) {
+      const groups = [];
+      chapters.forEach(({ book, ch }) => {
+        const last = groups[groups.length - 1];
+        if (last && last.book === book) last.end = ch;
+        else groups.push({ book, start: ch, end: ch });
+      });
+      return groups.map(g => g.start === g.end ? `${g.book} ${g.start}장` : `${g.book} ${g.start}~${g.end}장`).join(', ');
+    }
+
+    function formatDateYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function buildPhaseSchedule(roundLabel, startDate, totalDays, ot6Count, nt2Count, otList, ntList, startDayIndex) {
+      const activeTotal = ot6Count + nt2Count;
+      const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+      let activeAcc = 0, ot6Acc = 0, otIdx = 0, ntIdx = 0;
+      const rows = [];
+
+      for (let i = 0; i < totalDays; i++) {
+        let otCount = 5, ntCount = 1;
+        activeAcc += activeTotal;
+        if (activeAcc >= totalDays) {
+          activeAcc -= totalDays;
+          ot6Acc += ot6Count;
+          if (ot6Acc >= activeTotal) {
+            ot6Acc -= activeTotal;
+            otCount = 6;
+          } else {
+            ntCount = 2;
+          }
+        }
+
+        const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+        const otSlice = otList.slice(otIdx, otIdx + otCount);
+        const ntSlice = ntList.slice(ntIdx, ntIdx + ntCount);
+        otIdx += otCount;
+        ntIdx += ntCount;
+
+        const dateStr = formatDateYMD(d);
+        rows.push({
+          dayNum: startDayIndex + i,
+          dateStr,
+          monthKey: dateStr.slice(0, 7),
+          dayName: dayNames[d.getDay()],
+          round: roundLabel,
+          otText: formatRange(otSlice),
+          ntText: formatRange(ntSlice),
+          otCount,
+          ntCount,
+          totalChapters: otCount + ntCount,
+          otChapters: otSlice,
+          ntChapters: ntSlice
+        });
+      }
+      return rows;
+    }
+
+    // Build complete 344-day schedule
+    const SCHEDULE = (() => {
+      const otList1 = flattenChapters(OT_BOOKS).slice(15); // 창 1~15장 제외 (914장)
+      const ntList1 = flattenChapters(NT_BOOKS).slice(5);  // 마 1~5장 제외 (255장)
+      const otList2 = flattenChapters(OT_BOOKS);           // 929장
+      const ntList2 = flattenChapters(NT_BOOKS);           // 260장
+
+      const p1 = buildPhaseSchedule('1독', new Date(2026, 11, 12), 170, 64, 85, otList1, ntList1, 1);
+      const p2 = buildPhaseSchedule('2독', new Date(2027, 4, 31), 174, 59, 86, otList2, ntList2, 171);
+      return p1.concat(p2);
+    })();
+
+    const SCHEDULE_MAP = {};
+    SCHEDULE.forEach((item, idx) => {
+      item.index = idx;
+      SCHEDULE_MAP[item.dateStr] = item;
+    });
+
+    // ============================================================
+    // 2. STATE & LOCALSTORAGE PERSISTENCE
+    // ============================================================
+    const STORAGE_KEY = 'bible_quest_rpg_v1';
+
+    let state = {
+      completed: {},     // { '2026-12-12': { ot: true, nt: true }, ... }
+      customNotes: {},   // { '2026-12-12': '...' }
+      memos: {},         // { '2026-12-12': '...' }
+      soundEnabled: true,
+      syncUrl: ''        // Optional Google Apps Script Web App URL
+    };
+
+    let activeQuestIndex = 0;
+    let currentTab = 'home';
+    let currentStatusFilter = 'all';
+    let currentMonthFilter = 'all';
+    let modalNoteDateStr = null;
+    let lastKnownLevel = 1;
+
+    // Normalize day status (supports legacy boolean `true` and new `{ ot, nt }` object)
+    function getDayStatus(dateStr) {
+      const val = state.completed[dateStr];
+      if (val === true) return { ot: true, nt: true };
+      if (val && typeof val === 'object') return { ot: !!val.ot, nt: !!val.nt };
+      return { ot: false, nt: false };
+    }
+
+    function isDayFullyDone(dateStr) {
+      const st = getDayStatus(dateStr);
+      return st.ot && st.nt;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            completed: parsed.completed || {},
+            customNotes: parsed.customNotes || {},
+            memos: parsed.memos || {},
+            soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
+            syncUrl: parsed.syncUrl || ''
+          };
+        } else {
+          // 최초 실행 시 2026-12-12 (1일차) 기본 완료 체크
+          state.completed['2026-12-12'] = { ot: true, nt: true };
+          saveState();
+        }
+      } catch (e) {
+        console.error('State load error:', e);
+        state.completed['2026-12-12'] = { ot: true, nt: true };
+      }
+      lastKnownLevel = calculateStats().level;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('State save error:', e);
+      }
+    }
+
+    function getTodayStr() {
+      // KST / Local date YYYY-MM-DD
+      return formatDateYMD(new Date());
+    }
+
+    // ============================================================
+    // 3. RPG STATS, LEVELS, STREAKS & ACHIEVEMENTS
+    // ============================================================
+    function getLevelInfo(xp) {
+      // Lv 1: 0, Lv 2: 300, Lv 3: 650... smooth RPG curve
+      let level = 1;
+      let needed = 300;
+      let remaining = xp;
+      while (remaining >= needed) {
+        remaining -= needed;
+        level++;
+        needed = 300 + (level - 1) * 50;
+      }
+
+      let title = '말씀의 입문자';
+      let avatar = '📜';
+      if (level >= 30) { title = '말씀의 마스터'; avatar = '👑'; }
+      else if (level >= 20) { title = '지혜의 서기관'; avatar = '🦉'; }
+      else if (level >= 10) { title = '언약의 기사'; avatar = '🛡️'; }
+      else if (level >= 5) { title = '광야의 순례자'; avatar = '🧭'; }
+
+      return { level, currentXp: remaining, nextLevelXp: needed, title, avatar };
+    }
+
+    function calculateBookProgress() {
+      // Count chapters read per book (1독 includes pre-read Gen 1-15 & Mat 1-5)
+      const counts = {};
+      OT_BOOKS.forEach(([b]) => counts[b] = 0);
+      NT_BOOKS.forEach(([b]) => counts[b] = 0);
+
+      // Pre-completed before 12/12
+      counts['창세기'] += 15;
+      counts['마태복음'] += 5;
+
+      SCHEDULE.forEach(item => {
+        const st = getDayStatus(item.dateStr);
+        if (st.ot) {
+          item.otChapters.forEach(c => counts[c.book] = (counts[c.book] || 0) + 1);
+        }
+        if (st.nt) {
+          item.ntChapters.forEach(c => counts[c.book] = (counts[c.book] || 0) + 1);
+        }
+      });
+      return counts;
+    }
+
+    function calculateAchievements(completedCount, maxStreak, r1Done, r2Done, bookCounts) {
+      const pentateuch = ['창세기', '출애굽기', '레위기', '민수기', '신명기'];
+      const gospels = ['마태복음', '마가복음', '누가복음', '요한복음'];
+
+      const pentateuchDone = pentateuch.every(b => {
+        const total = OT_BOOKS.find(x => x[0] === b)[1];
+        return (bookCounts[b] || 0) >= total;
+      });
+      const gospelsDone = gospels.every(b => {
+        const total = NT_BOOKS.find(x => x[0] === b)[1];
+        return (bookCounts[b] || 0) >= total;
+      });
+      const psalmsDone = (bookCounts['시편'] || 0) >= 150;
+
+      return [
+        { id: 'first', icon: '🌱', name: '첫 걸음', desc: '첫 퀘스트 완료', xp: 100, unlocked: completedCount >= 1 },
+        { id: 'streak7', icon: '🔥', name: '불타는 일주일', desc: '7일 연속 달성', xp: 300, unlocked: maxStreak >= 7 },
+        { id: 'days30', icon: '🌙', name: '한 달의 기적', desc: '누적 30일 완료', xp: 500, unlocked: completedCount >= 30 },
+        { id: 'pentateuch', icon: '⛰️', name: '모세오경 정복', desc: '창~신 1독 완독', xp: 600, unlocked: pentateuchDone },
+        { id: 'gospels', icon: '✝️', name: '복음서 마스터', desc: '마~요 1독 완독', xp: 500, unlocked: gospelsDone },
+        { id: 'psalms', icon: '🎵', name: '시편 150편 완주', desc: '시편 전체 완독', xp: 600, unlocked: psalmsDone },
+        { id: 'round1', icon: '🏆', name: '1독 달성', desc: '1독 170일 완료', xp: 1500, unlocked: r1Done >= 170 },
+        { id: 'round2', icon: '👑', name: '2독 그랜드마스터', desc: '344일 전체 완주', xp: 3000, unlocked: (r1Done + r2Done) >= 344 },
+      ];
+    }
+
+    function calculateStats() {
+      const todayStr = getTodayStr();
+      let completedCount = 0;
+      let r1Done = 0, r2Done = 0;
+      let readingXp = 0;
+      let missedList = [];
+
+      // Streak calculation
+      let currentStreak = 0;
+      let maxStreak = 0;
+      let tempStreak = 0;
+
+      SCHEDULE.forEach(item => {
+        const st = getDayStatus(item.dateStr);
+        if (st.ot) readingXp += 60;
+        if (st.nt) readingXp += 40;
+
+        const isDone = st.ot && st.nt;
+        if (isDone) {
+          completedCount++;
+          if (item.round === '1독') r1Done++;
+          else r2Done++;
+          tempStreak++;
+          if (tempStreak > maxStreak) maxStreak = tempStreak;
+        } else {
+          tempStreak = 0;
+          if (item.dateStr < todayStr) {
+            missedList.push(item);
+          }
+        }
+      });
+
+      // Current active streak ending at today or yesterday
+      let checkIdx = SCHEDULE.findIndex(x => x.dateStr === todayStr);
+      if (checkIdx === -1) {
+        for (let i = SCHEDULE.length - 1; i >= 0; i--) {
+          if (isDayFullyDone(SCHEDULE[i].dateStr)) { checkIdx = i; break; }
+        }
+      } else if (!isDayFullyDone(SCHEDULE[checkIdx].dateStr) && checkIdx > 0) {
+        checkIdx = checkIdx - 1;
+      }
+
+      if (checkIdx >= 0) {
+        for (let i = checkIdx; i >= 0; i--) {
+          if (isDayFullyDone(SCHEDULE[i].dateStr)) currentStreak++;
+          else break;
+        }
+      }
+
+      const bookCounts = calculateBookProgress();
+      const achievements = calculateAchievements(completedCount, maxStreak, r1Done, r2Done, bookCounts);
+      const bonusXp = achievements.filter(a => a.unlocked).reduce((acc, a) => acc + a.xp, 0);
+      const totalXp = readingXp + bonusXp;
+      const levelInfo = getLevelInfo(totalXp);
+
+      return {
+        completedCount,
+        r1Done,
+        r2Done,
+        missedList,
+        currentStreak,
+        maxStreak,
+        totalXp,
+        ...levelInfo,
+        bookCounts,
+        achievements
+      };
+    }
+
+    // ============================================================
+    // 4. SOUND EFFECTS (TONE.JS) & CONFETTI ANIMATION
+    // ============================================================
+    let synth = null;
+
+    function playSuccessSound(isLevelUp = false) {
+      if (!state.soundEnabled) return;
+      try {
+        if (Tone.context.state !== 'running') Tone.start();
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+          }).toDestination();
+          synth.volume.value = -10;
+        }
+        const now = Tone.now();
+        if (isLevelUp) {
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          synth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n', now + 0.14);
+          synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n', now + 0.28);
+        } else {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.08);
+          synth.triggerAttackRelease('G5', '8n', now + 0.16);
+        }
+      } catch (e) { /* Ignore audio errors if blocked */ }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundButton();
+      showToast(state.soundEnabled ? '🔊 효과음이 켜졌습니다.' : '🔇 효과음이 꺼졌습니다.');
+    }
+
+    function updateSoundButton() {
+      document.getElementById('btn-sound-toggle').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    // Confetti Canvas Engine
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let particles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+
+    function fireConfetti(count = 75) {
+      resizeConfettiCanvas();
+      const colors = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+          y: window.innerHeight * 0.55,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1.0
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // gravity
+        p.rot += p.vRot;
+        p.life -= 0.014;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        cCtx.save();
+        cCtx.globalAlpha = p.life;
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
+      }
+      if (particles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    function spawnFloatingXp(x, y, text = '+100 XP') {
+      const el = document.createElement('div');
+      el.className = 'xp-float';
+      el.textContent = text;
+      el.style.left = `${x || window.innerWidth / 2}px`;
+      el.style.top = `${y || window.innerHeight * 0.5}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-800/95 border border-slate-600 text-slate-100 text-xs font-bold px-4 py-3 rounded-xl shadow-xl text-center animate-pop';
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 2200);
+    }
+
+    // ============================================================
+    // 5. STUDY NOTE GENERATION & MODAL
+    // ============================================================
+    function getStudyNoteForItem(item) {
+      if (state.customNotes[item.dateStr]) {
+        return state.customNotes[item.dateStr];
+      }
+      if (DEFAULT_DEC_NOTES[item.dateStr]) {
+        return DEFAULT_DEC_NOTES[item.dateStr];
+      }
+
+      // Auto-generate from 66-book guides
+      const otBooksUnique = [...new Set(item.otChapters.map(c => c.book))];
+      const ntBooksUnique = [...new Set(item.ntChapters.map(c => c.book))];
+
+      const otGuideText = otBooksUnique.map(b => {
+        const g = BOOK_GUIDES[b] || { author: '-', theme: '-', point: '-' };
+        return `• ${b} (저자: ${g.author})\n  - 핵심 주제: ${g.theme}\n  - 읽기 포인트: ${g.point}`;
+      }).join('\n');
+
+      const ntGuideText = ntBooksUnique.map(b => {
+        const g = BOOK_GUIDES[b] || { author: '-', theme: '-', point: '-' };
+        return `• ${b} (저자: ${g.author})\n  - 핵심 주제: ${g.theme}\n  - 읽기 포인트: ${g.point}`;
+      }).join('\n');
+
+      return `📖 [구약] ${item.otText}\n${otGuideText}\n\n📖 [신약] ${item.ntText}\n${ntGuideText}\n\n💡 오늘의 묵상 질문:\n오늘 읽은 구약과 신약 말씀 속에서 나에게 가장 와닿은 한 구절과, 오늘 삶에 적용할 한 가지는 무엇인가요?`;
+    }
+
+    function openStudyNoteModal(dateStr) {
+      const item = SCHEDULE_MAP[dateStr];
+      if (!item) return;
+      modalNoteDateStr = dateStr;
+
+      document.getElementById('modal-note-date').textContent = `${item.dateStr} (${item.dayName}) · ${item.round} · Day ${item.dayNum}`;
+      document.getElementById('modal-note-title').textContent = `${item.otText} / ${item.ntText}`;
+      
+      const noteText = getStudyNoteForItem(item);
+      document.getElementById('modal-note-content').textContent = noteText;
+      document.getElementById('modal-note-textarea').value = noteText;
+      document.getElementById('modal-memo-textarea').value = state.memos[dateStr] || '';
+
+      toggleEditStudyNote(false);
+      document.getElementById('note-modal').classList.remove('hidden');
+    }
+
+    function openActiveStudyNote() {
+      const item = SCHEDULE[activeQuestIndex];
+      if (item) openStudyNoteModal(item.dateStr);
+    }
+
+    function closeNoteModal() {
+      document.getElementById('note-modal').classList.add('hidden');
+      modalNoteDateStr = null;
+    }
+
+    function toggleEditStudyNote(forceState) {
+      const contentEl = document.getElementById('modal-note-content');
+      const editorEl = document.getElementById('modal-note-editor-wrap');
+      const btnEl = document.getElementById('btn-toggle-edit-note');
+      const isEditing = forceState !== undefined ? forceState : editorEl.classList.contains('hidden');
+
+      if (isEditing) {
+        contentEl.classList.add('hidden');
+        editorEl.classList.remove('hidden');
+        btnEl.classList.add('hidden');
+      } else {
+        contentEl.classList.remove('hidden');
+        editorEl.classList.add('hidden');
+        btnEl.classList.remove('hidden');
+      }
+    }
+
+    function saveCustomStudyNote() {
+      if (!modalNoteDateStr) return;
+      const val = document.getElementById('modal-note-textarea').value.trim();
+      if (val) {
+        state.customNotes[modalNoteDateStr] = val;
+      } else {
+        delete state.customNotes[modalNoteDateStr];
+      }
+      saveState();
+      const item = SCHEDULE_MAP[modalNoteDateStr];
+      document.getElementById('modal-note-content').textContent = getStudyNoteForItem(item);
+      toggleEditStudyNote(false);
+      showToast('📖 스터디 노트가 저장되었습니다.');
+    }
+
+    function savePersonalMemo() {
+      if (!modalNoteDateStr) return;
+      const val = document.getElementById('modal-memo-textarea').value.trim();
+      if (val) state.memos[modalNoteDateStr] = val;
+      else delete state.memos[modalNoteDateStr];
+      saveState();
+      showToast('✍️ 나의 묵상 메모가 저장되었습니다.');
+      renderScheduleList();
+    }
+
+    // ============================================================
+    // 6. QUEST COMPLETION & RENDERING
+    // ============================================================
+    function syncStatusToGoogleSheet(dateStr, st) {
+      if (!state.syncUrl) return;
+      try {
+        fetch(state.syncUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dateStr,
+            otDone: st.ot,
+            ntDone: st.nt,
+            allDone: st.ot && st.nt
+          })
+        });
+      } catch (e) {
+        console.error('Google Sheet sync error:', e);
+      }
+    }
+
+    async function pullFromGoogleSheet(showNotice = false) {
+      if (!state.syncUrl) {
+        if (showNotice) showToast('먼저 구글 시트 웹앱 URL을 입력하고 저장해 주세요.');
+        return;
+      }
+      try {
+        if (showNotice) showToast('🔄 구글 시트(체크표)와 동기화 중...');
+        const res = await fetch(state.syncUrl);
+        const data = await res.json();
+        if (data && data.status === 'ok' && data.completed) {
+          state.completed = data.completed;
+          saveState();
+          lastKnownLevel = calculateStats().level;
+          renderAll();
+          if (showNotice) showToast('✅ 구글 시트(체크표) 기록을 불러왔습니다!');
+        }
+      } catch (e) {
+        console.error('Google Sheet pull error:', e);
+        if (showNotice) showToast('⚠️ 동기화 실패: 웹앱 배포 권한(모든 사용자)을 확인해 주세요.');
+      }
+    }
+
+    function togglePartComplete(dateStr, part, event) {
+      const st = getDayStatus(dateStr);
+      const wasChecked = st[part];
+      st[part] = !wasChecked;
+
+      if (!st.ot && !st.nt) delete state.completed[dateStr];
+      else state.completed[dateStr] = st;
+
+      saveState();
+      syncStatusToGoogleSheet(dateStr, st);
+
+      const stats = calculateStats();
+      const leveledUp = stats.level > lastKnownLevel;
+      lastKnownLevel = stats.level;
+
+      if (!wasChecked) {
+        const xpGain = part === 'ot' ? 60 : 40;
+        const fullNow = st.ot && st.nt;
+        const cx = event ? event.clientX : window.innerWidth / 2;
+        const cy = event ? event.clientY : window.innerHeight * 0.5;
+        spawnFloatingXp(cx, cy, fullNow ? `+${xpGain} XP 🎉` : `+${xpGain} XP`);
+        fireConfetti(leveledUp ? 130 : fullNow ? 75 : 30);
+        playSuccessSound(leveledUp);
+        if (navigator.vibrate) navigator.vibrate(leveledUp ? [60, 40, 100] : 30);
+        renderAll();
+        if (leveledUp) showLevelUpModal(stats);
+      } else {
+        renderAll();
+        showToast(part === 'ot' ? '구약 완료 체크를 해제했습니다.' : '신약 완료 체크를 해제했습니다.');
+      }
+    }
+
+    function toggleActivePart(part, event) {
+      const item = SCHEDULE[activeQuestIndex];
+      if (item) togglePartComplete(item.dateStr, part, event);
+    }
+
+    function toggleQuestComplete(dateStr, event) {
+      const st = getDayStatus(dateStr);
+      const wasFullyDone = st.ot && st.nt;
+
+      if (wasFullyDone) {
+        delete state.completed[dateStr];
+        saveState();
+        syncStatusToGoogleSheet(dateStr, { ot: false, nt: false });
+        lastKnownLevel = calculateStats().level;
+        renderAll();
+        showToast('오늘의 완료 체크를 모두 해제했습니다.');
+      } else {
+        const xpGain = (st.ot ? 0 : 60) + (st.nt ? 0 : 40);
+        const newSt = { ot: true, nt: true };
+        state.completed[dateStr] = newSt;
+        saveState();
+        syncStatusToGoogleSheet(dateStr, newSt);
+
+        const stats = calculateStats();
+        const leveledUp = stats.level > lastKnownLevel;
+        lastKnownLevel = stats.level;
+
+        const cx = event ? event.clientX : window.innerWidth / 2;
+        const cy = event ? event.clientY : window.innerHeight * 0.5;
+        spawnFloatingXp(cx, cy, `+${xpGain} XP`);
+        fireConfetti(leveledUp ? 130 : 75);
+        playSuccessSound(leveledUp);
+        if (navigator.vibrate) navigator.vibrate(leveledUp ? [60, 40, 100] : 40);
+
+        renderAll();
+        if (leveledUp) showLevelUpModal(stats);
+      }
+    }
+
+    function toggleActiveQuestComplete(event) {
+      const item = SCHEDULE[activeQuestIndex];
+      if (item) toggleQuestComplete(item.dateStr, event);
+    }
+
+    function showLevelUpModal(stats) {
+      document.getElementById('levelup-new-level').textContent = `Lv.${stats.level} 달성!`;
+      document.getElementById('levelup-avatar').textContent = stats.avatar;
+      document.getElementById('levelup-title').textContent = stats.title;
+      document.getElementById('levelup-modal').classList.remove('hidden');
+    }
+
+    function closeLevelUpModal() {
+      document.getElementById('levelup-modal').classList.add('hidden');
+    }
+
+    function selectDefaultQuest() {
+      const todayStr = getTodayStr();
+      let idx = SCHEDULE.findIndex(x => x.dateStr === todayStr);
+      if (idx === -1) {
+        // Fallback: first uncompleted quest
+        idx = SCHEDULE.findIndex(x => !isDayFullyDone(x.dateStr));
+        if (idx === -1) idx = SCHEDULE.length - 1;
+      }
+      activeQuestIndex = idx;
+      renderHomeTab();
+    }
+
+    function shiftActiveQuest(delta) {
+      const next = activeQuestIndex + delta;
+      if (next >= 0 && next < SCHEDULE.length) {
+        activeQuestIndex = next;
+        renderHomeTab();
+      }
+    }
+
+    function jumpToMissedQuests() {
+      switchTab('schedule');
+      setStatusFilter('missed');
+      setMonthFilter('all');
+    }
+
+    function renderHeader(stats) {
+      document.getElementById('player-avatar').textContent = stats.avatar;
+      document.getElementById('player-level-badge').textContent = `Lv.${stats.level}`;
+      document.getElementById('player-title').textContent = stats.title;
+      document.getElementById('player-streak').textContent = stats.currentStreak;
+
+      const overallPct = ((stats.completedCount / SCHEDULE.length) * 100).toFixed(1);
+      document.getElementById('player-overall-pct').textContent = `${overallPct}%`;
+
+      document.getElementById('player-xp-text').textContent = `${stats.currentXp.toLocaleString()} / ${stats.nextLevelXp.toLocaleString()} XP`;
+      const xpPct = Math.min(100, (stats.currentXp / stats.nextLevelXp) * 100);
+      document.getElementById('player-xp-bar').style.width = `${xpPct}%`;
+
+      document.getElementById('round1-text').textContent = `${stats.r1Done} / 170`;
+      document.getElementById('round1-bar').style.width = `${(stats.r1Done / 170) * 100}%`;
+
+      document.getElementById('round2-text').textContent = `${stats.r2Done} / 174`;
+      document.getElementById('round2-bar').style.width = `${(stats.r2Done / 174) * 100}%`;
+    }
+
+    function renderHomeTab(stats) {
+      const s = stats || calculateStats();
+      const item = SCHEDULE[activeQuestIndex];
+      const todayStr = getTodayStr();
+      const st = getDayStatus(item.dateStr);
+      const isDone = st.ot && st.nt;
+
+      // Missed banner
+      const missedBanner = document.getElementById('missed-banner');
+      if (s.missedList.length > 0) {
+        missedBanner.classList.remove('hidden');
+        document.getElementById('missed-count-text').textContent = s.missedList.length;
+      } else {
+        missedBanner.classList.add('hidden');
+      }
+
+      // Quest Card Content
+      const roundBadge = document.getElementById('quest-round-badge');
+      roundBadge.textContent = item.round;
+      roundBadge.className = item.round === '1독'
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+      document.getElementById('quest-day-num').textContent = `Day ${item.dayNum} / ${SCHEDULE.length}`;
+      const [y, m, d] = item.dateStr.split('-');
+      document.getElementById('quest-date-title').textContent = `${y}년 ${Number(m)}월 ${Number(d)}일 (${item.dayName})`;
+
+      const jumpWrap = document.getElementById('jump-today-wrap');
+      if (item.dateStr !== todayStr && SCHEDULE_MAP[todayStr]) {
+        jumpWrap.classList.remove('hidden');
+      } else {
+        jumpWrap.classList.add('hidden');
+      }
+
+      // OT Box Style & Check
+      const otBox = document.getElementById('quest-ot-box');
+      const otCheck = document.getElementById('quest-ot-check');
+      const otTextEl = document.getElementById('quest-ot-text');
+      otTextEl.textContent = item.otText;
+      document.getElementById('quest-ot-count').textContent = `${item.otCount}장`;
+
+      if (st.ot) {
+        otBox.className = 'w-full text-left bg-amber-950/30 hover:bg-amber-950/40 border-2 border-amber-400/70 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]';
+        otCheck.className = 'w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl font-extrabold shrink-0 shadow-md transition';
+        otCheck.textContent = '✓';
+        otTextEl.className = 'text-base sm:text-lg font-extrabold text-amber-200/80 line-through mt-0.5 truncate';
+      } else {
+        otBox.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]';
+        otCheck.className = 'w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-lg font-extrabold text-amber-300 shrink-0 transition';
+        otCheck.textContent = '📜';
+        otTextEl.className = 'text-base sm:text-lg font-extrabold text-white mt-0.5 truncate';
+      }
+
+      // NT Box Style & Check
+      const ntBox = document.getElementById('quest-nt-box');
+      const ntCheck = document.getElementById('quest-nt-check');
+      const ntTextEl = document.getElementById('quest-nt-text');
+      ntTextEl.textContent = item.ntText;
+      document.getElementById('quest-nt-count').textContent = `${item.ntCount}장`;
+
+      if (st.nt) {
+        ntBox.className = 'w-full text-left bg-emerald-950/30 hover:bg-emerald-950/40 border-2 border-emerald-400/70 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]';
+        ntCheck.className = 'w-10 h-10 rounded-xl bg-emerald-400 text-slate-950 flex items-center justify-center text-xl font-extrabold shrink-0 shadow-md transition';
+        ntCheck.textContent = '✓';
+        ntTextEl.className = 'text-base sm:text-lg font-extrabold text-emerald-200/80 line-through mt-0.5 truncate';
+      } else {
+        ntBox.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between gap-3 transition active:scale-[0.99]';
+        ntCheck.className = 'w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-lg font-extrabold text-emerald-300 shrink-0 transition';
+        ntCheck.textContent = '✝️';
+        ntTextEl.className = 'text-base sm:text-lg font-extrabold text-white mt-0.5 truncate';
+      }
+
+      document.getElementById('quest-total-ch').textContent = `${item.totalChapters}장`;
+
+      const statusLabel = document.getElementById('quest-status-label');
+      const btnComplete = document.getElementById('btn-complete-quest');
+      const card = document.getElementById('today-quest-card');
+
+      if (isDone) {
+        statusLabel.textContent = '✅ 구약·신약 모두 완료!';
+        statusLabel.className = 'font-bold text-emerald-400';
+        btnComplete.innerHTML = '✅ 오늘 퀘스트 완료됨 (다시 누르면 취소)';
+        btnComplete.className = 'w-full py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] bg-emerald-500/20 hover:bg-emerald-500/30 border-2 border-emerald-400 text-emerald-300 emerald-glow';
+        card.classList.remove('border-amber-500/30');
+        card.classList.add('border-emerald-500/50');
+      } else {
+        const isMissed = item.dateStr < todayStr;
+        const remainXp = (st.ot ? 0 : 60) + (st.nt ? 0 : 40);
+        if (st.ot || st.nt) {
+          statusLabel.textContent = st.ot ? '🔥 구약 완료! 신약 남음' : '🔥 신약 완료! 구약 남음';
+          statusLabel.className = 'font-bold text-sky-400';
+          btnComplete.innerHTML = st.ot ? `✨ 신약까지 완료 (+${remainXp} XP)` : `✨ 구약까지 완료 (+${remainXp} XP)`;
+        } else {
+          statusLabel.textContent = isMissed ? '⚠️ 놓친 퀘스트 (보충 필요)' : '⚔️ 각 카드를 눌러 따로 체크 가능';
+          statusLabel.className = isMissed ? 'font-bold text-rose-400' : 'font-bold text-amber-400';
+          btnComplete.innerHTML = `✨ 구약·신약 한 번에 완료 (+${remainXp} XP)`;
+        }
+        btnComplete.className = 'w-full py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 gold-glow';
+        card.classList.remove('border-emerald-500/50');
+        card.classList.add('border-amber-500/30');
+      }
+    }
+
+    // ============================================================
+    // 7. TAB 2: SCHEDULE LIST RENDERING
+    // ============================================================
+    function initMonthFilters() {
+      const months = ['all', ...new Set(SCHEDULE.map(x => x.monthKey))];
+      const bar = document.getElementById('month-filter-bar');
+      bar.innerHTML = months.map(m => {
+        const label = m === 'all' ? '전체 월' : `${m.slice(2, 4)}.${m.slice(5, 7)}`;
+        return `<button data-month="${m}" onclick="setMonthFilter('${m}')" class="month-btn px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${m === 'all' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
+      }).join('');
+    }
+
+    function setStatusFilter(status) {
+      currentStatusFilter = status;
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.className = active
+          ? 'status-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'status-btn py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      renderScheduleList();
+    }
+
+    function setMonthFilter(month) {
+      currentMonthFilter = month;
+      document.querySelectorAll('.month-btn').forEach(btn => {
+        const active = btn.dataset.month === month;
+        btn.className = active
+          ? 'month-btn px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-amber-500 text-slate-950 transition'
+          : 'month-btn px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      renderScheduleList();
+    }
+
+    function renderScheduleList() {
+      const query = (document.getElementById('schedule-search').value || '').trim().toLowerCase();
+      const todayStr = getTodayStr();
+
+      const filtered = SCHEDULE.filter(item => {
+        const isDone = isDayFullyDone(item.dateStr);
+        const isMissed = !isDone && item.dateStr < todayStr;
+
+        if (currentMonthFilter !== 'all' && item.monthKey !== currentMonthFilter) return false;
+        if (currentStatusFilter === 'todo' && isDone) return false;
+        if (currentStatusFilter === 'done' && !isDone) return false;
+        if (currentStatusFilter === 'missed' && !isMissed) return false;
+
+        if (query) {
+          const hay = `${item.dateStr} ${item.otText} ${item.ntText} ${item.round}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('schedule-count-label').textContent = `검색 결과: ${filtered.length}개 퀘스트`;
+      const container = document.getElementById('schedule-list');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-rpg-card border border-rpg-border rounded-2xl p-8 text-center text-sm text-slate-400">해당 조건의 퀘스트가 없습니다 🎉</div>`;
+        return;
+      }
+
+      // Fast HTML string generation for compact 1-row cards with separate OT/NT toggles
+      container.innerHTML = filtered.map(item => {
+        const st = getDayStatus(item.dateStr);
+        const isDone = st.ot && st.nt;
+        const isMissed = !isDone && item.dateStr < todayStr;
+        const hasMemo = !!state.memos[item.dateStr];
+        const shortDate = `${Number(item.dateStr.slice(5, 7))}/${Number(item.dateStr.slice(8, 10))}`;
+        const borderClass = isDone
+          ? 'border-emerald-500/40 bg-emerald-950/20'
+          : isMissed
+            ? 'border-rose-500/40 bg-rose-950/20'
+            : (st.ot || st.nt)
+              ? 'border-amber-500/40 bg-amber-950/15'
+              : 'border-rpg-border bg-rpg-card';
+
+        return `
+          <div class="border ${borderClass} rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 transition hover:border-slate-500">
+            <!-- Left: Date & Round -->
+            <div class="w-13 shrink-0 text-center cursor-pointer" onclick="openQuestFromList(${item.index})">
+              <div class="text-xs font-extrabold ${isMissed ? 'text-rose-400' : isDone ? 'text-emerald-400' : 'text-amber-300'}">${shortDate}(${item.dayName})</div>
+              <div class="text-[10px] font-bold text-slate-400 mt-0.5">${item.round}</div>
+            </div>
+
+            <!-- Middle: OT & NT Readings -->
+            <div class="flex-1 min-w-0 cursor-pointer" onclick="openStudyNoteModal('${item.dateStr}')">
+              <p class="text-xs sm:text-sm font-bold ${st.ot ? 'text-slate-400 line-through' : 'text-slate-100'} truncate">${item.otText}</p>
+              <p class="text-[11px] sm:text-xs ${st.nt ? 'text-slate-500 line-through' : 'text-emerald-300/90'} truncate mt-0.5">${item.ntText}</p>
+            </div>
+
+            <!-- Right: Note Button + Separate OT/NT Check Buttons -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openStudyNoteModal('${item.dateStr}')" title="스터디 노트 보기" class="w-8 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border ${hasMemo ? 'border-sky-400 text-sky-300' : 'border-slate-700 text-slate-300'} flex items-center justify-center text-xs transition active:scale-90">
+                ${hasMemo ? '📝' : '📖'}
+              </button>
+              <button onclick="togglePartComplete('${item.dateStr}', 'ot', event)" title="구약 완료 체크" class="w-8 h-9 rounded-xl flex items-center justify-center text-xs font-extrabold transition active:scale-90 ${st.ot ? 'bg-amber-400 text-slate-950 shadow-md' : 'bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300/80'}">
+                구
+              </button>
+              <button onclick="togglePartComplete('${item.dateStr}', 'nt', event)" title="신약 완료 체크" class="w-8 h-9 rounded-xl flex items-center justify-center text-xs font-extrabold transition active:scale-90 ${st.nt ? 'bg-emerald-400 text-slate-950 shadow-md' : 'bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300/80'}">
+                신
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openQuestFromList(idx) {
+      activeQuestIndex = idx;
+      switchTab('home');
+    }
+
+    // ============================================================
+    // 8. TAB 3: CODEX & ACHIEVEMENTS
+    // ============================================================
+    function renderCodexTab(stats) {
+      const s = stats || calculateStats();
+
+      // Achievements
+      const unlockedCount = s.achievements.filter(a => a.unlocked).length;
+      document.getElementById('achievement-summary').textContent = `${unlockedCount} / ${s.achievements.length} 달성`;
+
+      document.getElementById('achievements-grid').innerHTML = s.achievements.map(a => `
+        <div class="rounded-2xl p-3 text-center border transition ${a.unlocked ? 'bg-gradient-to-b from-amber-500/20 to-amber-900/10 border-amber-400/60 shadow-lg' : 'bg-slate-900/70 border-slate-800 opacity-50 grayscale'}">
+          <div class="text-2xl mb-1">${a.icon}</div>
+          <p class="text-xs font-extrabold ${a.unlocked ? 'text-amber-300' : 'text-slate-400'}">${a.name}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">${a.desc}</p>
+          <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${a.unlocked ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}">+${a.xp} XP</span>
+        </div>
+      `).join('');
+
+      // 66 Books Codex
+      let otDoneBooks = 0, ntDoneBooks = 0;
+
+      const renderBookTile = ([book, total], isOT) => {
+        const read = s.bookCounts[book] || 0;
+        const pct = Math.min(100, Math.round((read / total) * 100));
+        const is1Done = read >= total;
+        const is2Done = read >= total * 2;
+        if (is1Done) { if (isOT) otDoneBooks++; else ntDoneBooks++; }
+
+        const tileStyle = is2Done
+          ? 'bg-gradient-to-br from-amber-500/30 to-yellow-600/20 border-amber-400 text-amber-200 gold-glow'
+          : is1Done
+            ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-200'
+            : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600';
+
+        const barColor = is2Done ? 'bg-amber-400' : is1Done ? 'bg-emerald-400' : 'bg-sky-400';
+        const badge = is2Done ? '👑' : is1Done ? '⭐' : '';
+
+        return `
+          <button onclick="openBookGuide('${book}', ${read}, ${total})" class="rounded-xl p-2 border ${tileStyle} text-left transition active:scale-95 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold truncate">${book}</span>
+              <span class="text-[10px]">${badge}</span>
+            </div>
+            <div class="mt-2">
+              <div class="flex justify-between text-[9px] opacity-80 mb-0.5">
+                <span>${Math.min(read, total)}/${total}장</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="w-full h-1 bg-slate-950/80 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </button>
+        `;
+      };
+
+      document.getElementById('codex-ot-grid').innerHTML = OT_BOOKS.map(b => renderBookTile(b, true)).join('');
+      document.getElementById('codex-nt-grid').innerHTML = NT_BOOKS.map(b => renderBookTile(b, false)).join('');
+      document.getElementById('codex-ot-summary').textContent = `${otDoneBooks} / 39 완독`;
+      document.getElementById('codex-nt-summary').textContent = `${ntDoneBooks} / 27 완독`;
+    }
+
+    function openBookGuide(book, read, total) {
+      const g = BOOK_GUIDES[book] || { author: '-', theme: '-', point: '-' };
+      document.getElementById('book-modal-name').textContent = `📖 ${book} (총 ${total}장)`;
+      document.getElementById('book-modal-body').innerHTML = `
+        <div class="bg-slate-900 rounded-xl p-3 border border-slate-800 space-y-1.5">
+          <p class="text-xs text-slate-400">누적 읽은 장수: <strong class="text-emerald-400">${read}장</strong> ${read >= total * 2 ? '(2독 완독 👑)' : read >= total ? '(1독 완독 ⭐)' : ''}</p>
+          <p class="text-xs text-slate-400">저자: <strong class="text-white">${g.author}</strong></p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-amber-400 mb-1">핵심 주제</p>
+          <p class="text-sm text-slate-200">${g.theme}</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-emerald-400 mb-1">읽기 포인트</p>
+          <p class="text-sm text-slate-200 leading-relaxed">${g.point}</p>
+        </div>
+      `;
+      document.getElementById('book-modal').classList.remove('hidden');
+    }
+
+    function closeBookModal() {
+      document.getElementById('book-modal').classList.add('hidden');
+    }
+
+    // ============================================================
+    // 9. SETTINGS, BACKUP & RESTORE
+    // ============================================================
+    function openSettingsModal() {
+      toggleResetConfirm(false);
+      document.getElementById('import-json-text').value = '';
+      document.getElementById('sync-url-input').value = state.syncUrl || '';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function saveSyncUrl() {
+      state.syncUrl = document.getElementById('sync-url-input').value.trim();
+      saveState();
+      if (state.syncUrl) {
+        showToast('🔗 연동 주소 저장 완료! 시트 기록을 불러옵니다.');
+        pullFromGoogleSheet(true);
+      } else {
+        showToast('연동 주소가 해제되었습니다.');
+      }
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function exportBackupFile() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bible_quest_backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 백업 파일이 다운로드되었습니다.');
+    }
+
+    function copyBackupJson() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(state);
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('📋 백업 JSON이 클립보드에 복사되었습니다.');
+    }
+
+    function applyImportedData(jsonStr) {
+      try {
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || typeof parsed.completed !== 'object') {
+          throw new Error('올바른 백업 형식이 아닙니다.');
+        }
+        state = {
+          completed: parsed.completed || {},
+          customNotes: parsed.customNotes || {},
+          memos: parsed.memos || {},
+          soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
+          syncUrl: parsed.syncUrl || ''
+        };
+        saveState();
+        lastKnownLevel = calculateStats().level;
+        renderAll();
+        closeSettingsModal();
+        showToast('✅ 데이터가 성공적으로 복원되었습니다!');
+      } catch (e) {
+        showToast('❌ 복원 실패: 올바른 JSON 형식이 아닙니다.');
+      }
+    }
+
+    function importBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => applyImportedData(e.target.result);
+      reader.readAsText(file);
+    }
+
+    function importBackupText() {
+      const text = document.getElementById('import-json-text').value.trim();
+      if (!text) {
+        showToast('복원할 JSON 텍스트를 입력해 주세요.');
+        return;
+      }
+      applyImportedData(text);
+    }
+
+    function toggleResetConfirm(show) {
+      document.getElementById('reset-confirm-box').classList.toggle('hidden', !show);
+      document.getElementById('btn-show-reset').classList.toggle('hidden', show);
+    }
+
+    function executeResetData() {
+      state = { completed: {}, customNotes: {}, memos: {}, soundEnabled: state.soundEnabled };
+      saveState();
+      lastKnownLevel = 1;
+      renderAll();
+      closeSettingsModal();
+      showToast('🔄 모든 기록이 초기화되었습니다.');
+    }
+
+    // ============================================================
+    // 10. NAVIGATION & INITIALIZATION
+    // ============================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'schedule', 'codex'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.remove('text-slate-400');
+          navBtn.classList.add('text-amber-400');
+        } else {
+          navBtn.classList.remove('text-amber-400');
+          navBtn.classList.add('text-slate-400');
+        }
+      });
+
+      const stats = calculateStats();
+      if (tab === 'home') renderHomeTab(stats);
+      if (tab === 'schedule') renderScheduleList();
+      if (tab === 'codex') renderCodexTab(stats);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      const stats = calculateStats();
+      renderHeader(stats);
+      renderHomeTab(stats);
+      renderScheduleList();
+      renderCodexTab(stats);
+      updateSoundButton();
+    }
+
+    window.onload = function () {
+      resizeConfettiCanvas();
+      loadState();
+      initMonthFilters();
+      selectDefaultQuest();
+      renderAll();
+      if (state.syncUrl) pullFromGoogleSheet(false);
+    };
+  </script>
+</body>
+</html>
