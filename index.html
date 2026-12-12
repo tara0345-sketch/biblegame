@@ -377,10 +377,17 @@
 
         <!-- Weekly Bible Memorization Card (iOS Style) -->
         <div id="memory-verse-card" class="ios-card p-5 space-y-3.5">
+          <!-- 지난주 / 이번주 / 다음주 전환 세그먼트 -->
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-ios-segTrack">
+            <button data-offset="-1" onclick="setMemoryWeekOffset(-1)" class="mem-week-btn py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition">지난주</button>
+            <button data-offset="0" onclick="setMemoryWeekOffset(0)" class="mem-week-btn py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm transition">이번주</button>
+            <button data-offset="1" onclick="setMemoryWeekOffset(1)" class="mem-week-btn py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition">다음주</button>
+          </div>
+
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span id="memory-week-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ios-indigo/20 text-ios-indigo">12/13 주일 암송</span>
+                <span id="memory-week-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ios-indigo/20 text-ios-indigo">이번주 · 12/13 주일</span>
                 <span class="text-[11px] text-ios-tertiary">· +50 XP</span>
               </div>
               <h3 id="memory-ref-title" class="text-[17px] font-bold text-ios-label mt-1 truncate">로마서 1:3-4</h3>
@@ -731,60 +738,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: 설정 및 데이터 연동 (iOS Settings Style) ==================== -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-ios-bg w-full max-w-md rounded-t-[28px] sm:rounded-[28px] max-h-[88vh] flex flex-col shadow-2xl animate-sheet overflow-hidden">
-      <div class="px-5 py-4 bg-white border-b border-black/[0.06] flex items-center justify-between shrink-0">
-        <h3 class="text-[16px] font-bold text-ios-label">설정 및 동기화</h3>
-        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center text-sm font-bold">✕</button>
-      </div>
-
-      <div class="p-4 overflow-y-auto space-y-4">
-        <!-- Google Sheet Sync -->
-        <div class="bg-white rounded-2xl p-4 space-y-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-          <p class="text-xs font-bold text-ios-label">구글 시트(체크표) 실시간 연동</p>
-          <p class="text-[11px] text-ios-secondary leading-relaxed">Apps Script 웹앱 URL을 연결하면 시트 체크표, 구글 캘린더, 아이폰 앱이 실시간으로 동기화됩니다.</p>
-          <div class="flex gap-2">
-            <input id="sync-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl bg-ios-fillLight text-xs text-ios-label placeholder-ios-tertiary focus:outline-none focus:ring-2 focus:ring-ios-blue/30" />
-            <button onclick="saveSyncUrl()" class="px-3.5 py-2 rounded-xl bg-ios-blue text-white font-semibold text-xs shrink-0 active:scale-95 transition">저장</button>
-          </div>
-          <button onclick="pullFromGoogleSheet(true)" class="w-full py-2.5 rounded-xl bg-ios-fillLight text-ios-blue font-semibold text-xs active:scale-[0.98] transition">
-            시트에서 최신 기록 불러오기
-          </button>
-        </div>
-
-        <!-- Backup -->
-        <div class="bg-white rounded-2xl p-4 space-y-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-          <p class="text-xs font-bold text-ios-label">데이터 백업</p>
-          <div class="flex gap-2">
-            <button onclick="exportBackupFile()" class="flex-1 py-2.5 rounded-xl bg-ios-fillLight text-ios-label font-semibold text-xs active:scale-[0.98] transition">파일 저장 (.json)</button>
-            <button onclick="copyBackupJson()" class="flex-1 py-2.5 rounded-xl bg-ios-fillLight text-ios-label font-semibold text-xs active:scale-[0.98] transition">텍스트 복사</button>
-          </div>
-        </div>
-
-        <!-- Restore -->
-        <div class="bg-white rounded-2xl p-4 space-y-2.5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-          <p class="text-xs font-bold text-ios-label">데이터 복원</p>
-          <input type="file" id="import-file-input" accept=".json" onchange="importBackupFile(event)" class="block w-full text-xs text-ios-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-ios-fillLight file:text-ios-blue" />
-          <textarea id="import-json-text" rows="2" placeholder="또는 백업 JSON 텍스트 붙여넣기" class="w-full p-2.5 rounded-xl bg-ios-fillLight text-xs text-ios-label focus:outline-none"></textarea>
-          <button onclick="importBackupText()" class="w-full py-2.5 rounded-xl bg-ios-blue text-white font-semibold text-xs active:scale-[0.98] transition">텍스트로 복원</button>
-        </div>
-
-        <!-- Reset -->
-        <div class="bg-white rounded-2xl p-4 space-y-2 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-          <div id="reset-confirm-box" class="hidden bg-red-50 rounded-xl p-3 space-y-2">
-            <p class="text-xs text-ios-red font-semibold">모든 완료 기록과 묵상 메모를 초기화할까요?</p>
-            <div class="flex gap-2">
-              <button onclick="executeResetData()" class="flex-1 py-2 rounded-lg bg-ios-red text-white font-semibold text-xs">초기화</button>
-              <button onclick="toggleResetConfirm(false)" class="flex-1 py-2 rounded-lg bg-white text-ios-label font-semibold text-xs">취소</button>
-            </div>
-          </div>
-          <button id="btn-show-reset" onclick="toggleResetConfirm(true)" class="w-full py-2.5 rounded-xl bg-red-50 text-ios-red font-semibold text-xs active:scale-[0.98] transition">전체 기록 초기화</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
     // ============================================================
@@ -997,17 +950,87 @@
     // ============================================================
     const STORAGE_KEY = 'bible_quest_rpg_v1';
 
-    // 기본 주간 암송 말씀 (주일 날짜 YYYY-MM-DD 기준: 일요일~토요일 자동 적용)
-    const DEFAULT_MEMORY_VERSES = {
-      '2026-12-13': {
-        ref: '로마서 1:3-4',
-        text: '그의 아들에 관하여 말하면 육신으로는 다윗의 혈통에서 나셨고 성결의 영으로는 죽은 자들 가운데서 부활하사 능력으로 하나님의 아들로 선포되셨으니 곧 우리 주 예수 그리스도시니라'
-      },
-      '2026-12-20': {
-        ref: '이사야 7:14',
-        text: '그러므로 주께서 친히 징조를 너희에게 주실 것이라 보라 처녀가 잉태하여 아들을 낳을 것이요 그의 이름을 임마누엘이라 하리라'
-      }
-    };
+    // 교회 성경 암송 수첩 PDF (개역한글) 58주 연속 배정 (2026-11-29 마가복음 10:45 시작)
+    // - 2026-12-06: 사도행전 10:43 / 2026-12-13: 로마서 1:3,4 / 2026-12-20: 이사야 7:14 ... 매주 주일 자동 전환
+    const PDF_MEMORY_SEQUENCE = [
+      // 3. 그리스도에 대하여 (1)~(2)
+      { topic: '3. 그리스도에 대하여', ref: '마가복음 10:45', text: '인자의 온 것은 섬김을 받으려 함이 아니라 도리어 섬기려 하고 자기 목숨을 많은 사람의 대속물로 주려 함이니라' },
+      { topic: '3. 그리스도에 대하여', ref: '사도행전 10:43', text: '저에 대하여 모든 선지자도 증거하되 저를 믿는 사람들이 다 그 이름을 힘입어 죄 사함을 받는다 하였느니라' },
+      { topic: '3. 그리스도에 대하여', ref: '로마서 1:3,4', text: '이 아들로 말하면 육신으로는 다윗의 혈통에서 나셨고 성결의 영으로는 죽은 가운데서 부활하여 능력으로 하나님의 아들로 인정되셨으니 곧 우리 주 예수 그리스도시니라' },
+      { topic: '3. 그리스도에 대하여', ref: '이사야 7:14', text: '그러므로 주께서 친히 징조로 너희에게 주실 것이라 보라 처녀가 잉태하여 아들을 낳을 것이요 그 이름을 임마누엘이라 하리라' },
+      { topic: '3. 그리스도에 대하여', ref: '이사야 9:6', text: '이는 한 아기가 우리에게 났고 한 아들을 우리에게 주신바 되었는데 그 어깨에는 정사를 메었고 그 이름은 기묘자라 모사라 전능하신 하나님이라 영존하시는 아버지라 평강의 왕이라 할 것임이라' },
+      { topic: '3. 그리스도에 대하여', ref: '누가복음 1:35', text: '천사가 대답하여 가로되 성령이 네게 임하시고 지극히 높으신 이의 능력이 너를 덮으시리니 이러므로 나실 바 거룩한 자는 하나님의 아들이라 일컬으리라' },
+      { topic: '3. 그리스도에 대하여', ref: '고린도후서 5:21', text: '하나님이 죄를 알지도 못하신 자로 우리를 대신하여 죄를 삼으신 것은 우리로 하여금 저의 안에서 하나님의 의가 되게 하려 하심이니라' },
+      { topic: '3. 그리스도에 대하여', ref: '히브리서 7:24,25', text: '예수는 영원히 계시므로 그 제사 직분도 갈리지 아니하나니 그러므로 자기를 힘입어 하나님께 나아가는 자들을 온전히 구원하실 수 있으니 이는 그가 항상 살아서 저희를 위하여 간구하심이니라' },
+      { topic: '3. 그리스도에 대하여', ref: '요한복음 14:6', text: '예수께서 가라사대 내가 곧 길이요 진리요 생명이니 나로 말미암지 않고는 아버지께로 올 자가 없느니라' },
+      { topic: '3. 그리스도에 대하여', ref: '히브리서 9:28', text: '이와 같이 그리스도도 많은 사람의 죄를 담당하시려고 단번에 드리신바 되셨고 구원에 이르게 하기 위하여 죄와 상관없이 자기를 바라는 자들에게 두 번째 나타나시리라' },
+      { topic: '3. 그리스도에 대하여', ref: '사도행전 13:38,39', text: '그러므로 형제들아 너희가 알 것은 이 사람을 힘입어 죄 사함을 너희에게 전하는 이것이며 또 모세의 율법으로 너희가 의롭다 하심을 얻지 못하던 모든 일에도 이 사람을 힘입어 믿는 자마다 의롭다 하심을 얻는 이것이라' },
+
+      // 4. 인생에 대하여 (1)~(2)
+      { topic: '4. 인생에 대하여', ref: '욥기 25:4~6', text: '그런즉 하나님 앞에서 사람이 어찌 의롭다 하며 부녀에게서 난 자가 어찌 깨끗하다 하랴 하나님의 눈에는 달이라도 명랑치 못하고 별도 깨끗지 못하거든 하물며 벌레인 사람 구더기인 인생이랴' },
+      { topic: '4. 인생에 대하여', ref: '시편 39:4,5', text: '여호와여 나의 종말과 연한의 어떠함을 알게 하사 나로 나의 연약함을 알게 하소서 주께서 나의 날을 손 넓이만큼 되게 하시매 나의 일생이 주의 앞에는 없는 것 같사오니 사람마다 그 든든히 선 때도 진실로 허사 뿐이니이다' },
+      { topic: '4. 인생에 대하여', ref: '시편 90:3,4', text: '주께서 사람을 티끌로 돌아가게 하시고 말씀하시기를 너희 인생들은 돌아가라 하셨사오니 주의 목전에는 천년이 지나간 어제 같으며 밤의 한 경점 같을 뿐임이니이다' },
+      { topic: '4. 인생에 대하여', ref: '시편 90:10', text: '우리의 년수가 칠십이요 강건하면 팔십이라도 그 년수의 자랑은 수고와 슬픔 뿐이요 신속히 가니 우리가 날아가나이다' },
+      { topic: '4. 인생에 대하여', ref: '시편 144:3,4', text: '여호와여 사람이 무엇이관대 주께서 저를 알아주시며 인생이 무엇이관대 저를 생각하시나이까 사람은 헛것 같고 그의 날은 지나가는 그림자 같으니이다' },
+      { topic: '4. 인생에 대하여', ref: '전도서 5:15,16', text: '저가 모태에서 벌거벗고 나왔은즉 그 나온대로 돌아가고 수고하여 얻은 것을 아무 것도 손에 가지고 가지 못하리니 이것도 폐단이라 어떻게 왔든지 그대로 가리니 바람을 잡으려는 수고가 저에게 무엇이 유익하랴' },
+      { topic: '4. 인생에 대하여', ref: '야고보서 4:14', text: '내일 일을 너희가 알지 못하는도다 너희 생명이 무엇이뇨 너희는 잠간 보이다가 없어지는 안개니라' },
+      { topic: '4. 인생에 대하여', ref: '시편 14:1', text: '어리석은 자는 그 마음에 이르기를 하나님이 없다 하도다 저희는 부패하고 소행이 가증하여 선을 행하는 자가 없도다' },
+      { topic: '4. 인생에 대하여', ref: '전도서 1:2~4', text: '전도자가 가로되 헛되고 헛되며 헛되고 헛되니 모든 것이 헛되도다 사람이 해 아래서 수고하는 모든 수고가 자기에게 무엇이 유익한고 한 세대는 가고 한 세대는 오되 땅은 영원히 있도다' },
+      { topic: '4. 인생에 대하여', ref: '야고보서 1:9,10', text: '낮은 형제는 자기의 높음을 자랑하고 부한 형제는 자기의 낮아짐을 자랑할찌니 이는 풀의 꽃과 같이 지나감이라' },
+      { topic: '4. 인생에 대하여', ref: '잠언 27:1', text: '너는 내일 일을 자랑하지 말라 하루 동안에 무슨 일이 날는지 네가 알 수 없음이니라' },
+
+      // 5. 영혼에 대하여 (1)~(2)
+      { topic: '5. 영혼에 대하여', ref: '욥기 19:26', text: '나의 이 가죽, 이것이 썩은 후에 내가 육체 밖에서 하나님을 보리라' },
+      { topic: '5. 영혼에 대하여', ref: '창세기 2:7', text: '여호와 하나님이 흙으로 사람을 지으시고 생기를 그 코에 불어 넣으시니 사람이 생령이 된지라' },
+      { topic: '5. 영혼에 대하여', ref: '이사야 57:16', text: '내가 영원히는 다투지 아니하며 내가 장구히는 노하지 아니할 것은 나의 지은 그 영과 혼이 내 앞에서 곤비할까 함이니라' },
+      { topic: '5. 영혼에 대하여', ref: '누가복음 12:20,21', text: '하나님은 이르시되 어리석은 자여 오늘 밤에 네 영혼을 도로 찾으리니 그러면 네 예비한 것이 뉘 것이 되겠느냐 하셨으니 자기를 위하여 재물을 쌓아 두고 하나님께 대하여 부요치 못한 자가 이와 같으니라' },
+      { topic: '5. 영혼에 대하여', ref: '전도서 3:11', text: '하나님이 모든 것을 지으시되 때를 따라 아름답게 하셨고 또 사람에게 영원을 사모하는 마음을 주셨느니라 그러나 하나님의 하시는 일의 시종을 사람으로 측량할 수 없게 하셨도다' },
+      { topic: '5. 영혼에 대하여', ref: '야고보서 2:26', text: '영혼 없는 몸이 죽은 것 같이 행함이 없는 믿음은 죽은 것이니라' },
+      { topic: '5. 영혼에 대하여', ref: '전도서 3:20,21', text: '다 흙으로 말미암았으므로 다 흙으로 돌아가나니 다 한 곳으로 가거니와 인생의 혼은 위로 올라가고 짐승의 혼은 아래 곧 땅으로 내려가는 줄을 누가 알랴' },
+      { topic: '5. 영혼에 대하여', ref: '사도행전 7:59,60', text: '저희가 돌로 스데반을 치니 스데반이 부르짖어 가로되 주 예수여 내 영혼을 받으시옵소서 하고 무릎을 꿇고 크게 불러 가로되 주여 이 죄를 저들에게 돌리지 마옵소서 이 말을 하고 자니라' },
+      { topic: '5. 영혼에 대하여', ref: '에스겔 18:4', text: '모든 영혼이 다 내게 속한지라 아비의 영혼이 내게 속함 같이 아들의 영혼도 내게 속하였나니 범죄하는 그 영혼이 죽으리라' },
+      { topic: '5. 영혼에 대하여', ref: '마태복음 10:28', text: '몸은 죽여도 영혼은 능히 죽이지 못하는 자들을 두려워하지 말고 오직 몸과 영혼을 능히 지옥에 멸하시는 자를 두려워하라' },
+      { topic: '5. 영혼에 대하여', ref: '전도서 2:24', text: '사람이 먹고 마시며 수고하는 가운데서 심령으로 낙을 누리게 하는 것보다 나은 것이 없나니 내가 이것도 본즉 하나님의 손에서 나는 것이로다' },
+
+      // 6. 죄에 대하여 (1)~(2)
+      { topic: '6. 죄에 대하여', ref: '욥기 15:14~16', text: '사람이 무엇이관대 깨끗하겠느냐 여인에게서 난 자가 무엇이관대 의롭겠느냐 하나님은 그 거룩한 자들을 믿지 아니 하시나니 하늘이라도 그의 보시기에 부정하거든 하물며 악을 짓기를 물 마심 같이 하는 가증하고 부패한 사람이겠느냐' },
+      { topic: '6. 죄에 대하여', ref: '시편 38:3,4', text: '주의 진노로 인하여 내 살에 성한 곳이 없사오며 나의 죄로 인하여 내 뼈에 평안함이 없나이다 내 죄악이 내 머리에 넘쳐서 무거운 짐 같으니 감당할 수 없나이다' },
+      { topic: '6. 죄에 대하여', ref: '시편 51:5', text: '내가 죄악 중에 출생하였음이여 모친이 죄 중에 나를 잉태하였나이다' },
+      { topic: '6. 죄에 대하여', ref: '잠언 30:12', text: '스스로 깨끗한 자로 여기면서 오히려 그 더러운 것을 씻지 아니하는 무리가 있느니라' },
+      { topic: '6. 죄에 대하여', ref: '전도서 9:3', text: '모든 사람의 결국이 일반인 그것은 해 아래서 모든 일 중에 악한 것이니 곧 인생의 마음에 악이 가득하여 평생에 미친 마음을 품다가 후에는 죽은 자에게로 돌아가는 것이라' },
+      { topic: '6. 죄에 대하여', ref: '이사야 59:1~3', text: '여호와의 손이 짧아 구원치 못하심도 아니요 귀가 둔하여 듣지 못하심도 아니라 오직 너희 죄악이 너희와 너희 하나님 사이를 내었고 너희 죄가 그 얼굴을 가리워서 너희를 듣지 않으시게 함이니 이는 너희 손이 피에, 너희 손가락이 죄악에 더러웠으며 너희 입술은 거짓을 말하며 너희 혀는 악독을 발함이라' },
+      { topic: '6. 죄에 대하여', ref: '야고보서 2:9,10', text: '만일 너희가 외모로 사람을 취하면 죄를 짓는 것이니 율법이 너희를 범죄자로 정하리라 누구든지 온 율법을 지키다가 그 하나에 거치면 모두 범한 자가 되나니' },
+      { topic: '6. 죄에 대하여', ref: '예레미야 17:9,10', text: '만물보다 거짓되고 심히 부패한 것은 마음이라 누가 능히 이를 알리요 마는 나 여호와는 심장을 살피며 폐부를 시험하고 각각 그 행위와 그 행실대로 보응하나니' },
+      { topic: '6. 죄에 대하여', ref: '요한일서 2:15,16', text: '이 세상이나 세상에 있는 것들을 사랑치 말라 누구든지 세상을 사랑하면 아버지의 사랑이 그 속에 있지 아니하니 이는 세상에 있는 모든 것이 육신의 정욕과 안목의 정욕과 이생의 자랑이니 다 아버지께로 좇아 온 것이 아니요 세상으로 쫓아 온 것이라' },
+      { topic: '6. 죄에 대하여', ref: '요한일서 3:8', text: '죄를 짓는 자는 마귀에게 속하나니 마귀는 처음부터 범죄함이니라 하나님의 아들이 나타나신 것은 마귀의 일을 멸하려 하심이니라' },
+      { topic: '6. 죄에 대하여', ref: '예레미야 2:22', text: '주 여호와 내가 말하노라 네가 잿물로 스스로 씻으며 수다한 비누를 쓸찌라도 네 죄악이 오히려 내 앞에 그저 있으리니' },
+      { topic: '6. 죄에 대하여', ref: '예레미야 2:35', text: '그러나 너는 말하기를 나는 무죄하니 그 진노가 참으로 내게서 떠났다 하거니와 보라 네 말이 나는 죄를 범치 아니하였다 함을 인하여 내가 너를 심판하리라' },
+      { topic: '6. 죄에 대하여', ref: '로마서 3:10~12', text: '기록한바 의인은 없나니 하나도 없으며 깨닫는 자도 없고 하나님을 찾는 자도 없고 다 치우쳐 한가지로 무익하게 되고 선을 행하는 자는 없나니 하나도 없도다' },
+      { topic: '6. 죄에 대하여', ref: '욥기 13:26~28', text: '주께서 나를 대적하사 괴로운 일들을 기록하시며 나로 나의 어렸을 때에 지은 죄를 받게 하시오며 내 발을 착고에 채우시며 나의 모든 길을 살피사 내 발자취를 한정하시나이다 나는 썩은 물건의 후패함 같으며 좀먹은 의복 같으니이다' },
+      { topic: '6. 죄에 대하여', ref: '이사야 64:6', text: '대저 우리는 다 부정한 자 같아서 우리의 의는 다 더러운 옷 같으며 우리는 다 쇠패함이 잎사귀 같으므로 우리의 죄악이 바람같이 우리를 몰아가나이다' },
+
+      // 7. 심판에 대하여 (1)~(2)
+      { topic: '7. 심판에 대하여', ref: '전도서 11:9', text: '청년이여 네 어린 때를 즐거워하며 네 청년의 날을 마음에 기뻐하여 마음에 원하는 길과 네 눈이 보는 대로 좇아 행하라 그러나 하나님이 이 모든 일로 인하여 너를 심판하실 줄 알라' },
+      { topic: '7. 심판에 대하여', ref: '마태복음 3:12', text: '손에 키를 들고 자기의 타작마당을 정하게 하사 알곡은 모아 곡간에 들이고 쭉정이는 꺼지지 않는 불에 태우시리라' },
+      { topic: '7. 심판에 대하여', ref: '사도행전 17:30,31', text: '알지 못하던 시대에는 하나님이 허물치 아니하셨거니와 이제는 어디든지 사람을 다 명하사 회개하라 하셨으니 이는 정하신 사람으로 하여금 천하를 공의로 심판할 날을 작정하시고 이에 저를 죽은 자 가운데서 다시 살리신 것으로 모든 사람에게 믿을만한 증거를 주셨음이니라 하니라' },
+      { topic: '7. 심판에 대하여', ref: '로마서 14:11,12', text: '기록되었으되 주께서 가라사대 내가 살았노니 모든 무릎이 내게 꿇을 것이요 모든 혀가 하나님께 자백하리라 하였느니라 이러므로 우리 각인이 자기 일을 하나님께 직고하리라' },
+      { topic: '7. 심판에 대하여', ref: '마태복음 12:36,37', text: '내가 너희에게 이르노니 사람이 무슨 무익한 말을 하든지 심판날에 이에 대하여 심문을 받으리니 네 말로 의롭다 함을 받고 네 말로 정죄함을 받으리라' },
+      { topic: '7. 심판에 대하여', ref: '히브리서 4:13', text: '지으신 것이 하나라도 그 앞에 나타나지 않음이 없고 오직 만물이 우리를 상관하시는 자의 눈앞에 벌거벗은 것 같이 드러나느니라' },
+      { topic: '7. 심판에 대하여', ref: '히브리서 9:27,28', text: '한번 죽는 것은 사람에게 정하신 것이요 그 후에는 심판이 있으리니 이와 같이 그리스도도 많은 사람의 죄를 담당하시려고 단번에 드리신바 되셨고 구원에 이르게 하기 위하여 죄와 상관없이 자기를 바라는 자들에게 두 번째 나타나시리라' },
+      { topic: '7. 심판에 대하여', ref: '로마서 2:6~8', text: '하나님께서 각 사람에게 그 행한 대로 보응하시되 참고 선을 행하여 영광과 존귀와 썩지 아니함을 구하는 자에게는 영생으로 하시고 오직 당을 지어 진리를 좇지 아니하고 불의를 쫓는 자에게는 노와 분으로 하시리라' },
+      { topic: '7. 심판에 대하여', ref: '요한계시록 22:10~13', text: '또 내게 말하되 이 책의 예언의 말씀을 인봉하지 말라 때가 가까우니라 불의를 하는 자는 그대로 불의를 하고 더러운 자는 그대로 더럽고 의로운 자는 그대로 의를 행하고 거룩한 자는 그대로 거룩되게 하라 보라 내가 속히 오리니 내가 줄 상이 내게 있어 각 사람에게 그의 일한 대로 갚아 주리라 나는 알파와 오메가요 처음과 나중이요 시작과 끝이라' },
+      { topic: '7. 심판에 대하여', ref: '데살로니가후서 2:10~12', text: '불의의 모든 속임으로 멸망하는 자들에게 임하리니 이는 저희가 진리의 사랑을 받지 아니하여 구원함을 얻지 못함이니라 이러므로 하나님이 유혹을 저의 가운데 역사하게 하사 거짓 것을 믿게 하심은 진리를 믿지 않고 불의를 좋아하는 모든 자로 심판을 받게 하려 하심이니라' }
+    ];
+
+    const DEFAULT_MEMORY_VERSES = (() => {
+      const map = {};
+      const base = new Date(2026, 10, 29); // 2026-11-29 (주일) 기준
+      PDF_MEMORY_SEQUENCE.forEach((v, idx) => {
+        const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + idx * 7);
+        map[formatDateYMD(dt)] = v;
+      });
+      return map;
+    })();
 
     let state = {
       completed: {},     // { '2026-12-12': { ot: true, nt: true }, ... }
@@ -1027,6 +1050,7 @@
     let modalNoteDateStr = null;
     let modalMemoryWeekKey = null;
     let memoryPracticeMode = 'full';
+    let memoryWeekOffset = 0; // -1: 지난주, 0: 이번주, 1: 다음주
     let lastKnownLevel = 1;
 
     // Normalize day status (supports legacy boolean `true` and new `{ ot, nt }` object)
@@ -1614,6 +1638,7 @@
         if (idx === -1) idx = SCHEDULE.length - 1;
       }
       activeQuestIndex = idx;
+      memoryWeekOffset = 0;
       renderHomeTab();
     }
 
@@ -1621,6 +1646,7 @@
       const next = activeQuestIndex + delta;
       if (next >= 0 && next < SCHEDULE.length) {
         activeQuestIndex = next;
+        memoryWeekOffset = 0;
         renderHomeTab();
       }
     }
@@ -1778,6 +1804,22 @@
       return sundayKey;
     }
 
+    function addDaysToDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return formatDateYMD(new Date(y, m - 1, d + days));
+    }
+
+    function getDisplayedMemoryWeekKey(dateStr) {
+      const baseSundayKey = getMemoryWeekKeyForDate(dateStr);
+      return memoryWeekOffset === 0 ? baseSundayKey : addDaysToDateStr(baseSundayKey, memoryWeekOffset * 7);
+    }
+
+    function setMemoryWeekOffset(offset) {
+      memoryWeekOffset = offset;
+      const item = SCHEDULE[activeQuestIndex];
+      if (item) renderMemoryCard(item.dateStr);
+    }
+
     function toKoreanChosung(word) {
       const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
       return Array.from(word).map(ch => {
@@ -1790,13 +1832,23 @@
     }
 
     function renderMemoryCard(dateStr) {
-      const weekKey = getMemoryWeekKeyForDate(dateStr);
+      const weekKey = getDisplayedMemoryWeekKey(dateStr);
       const all = getAllMemoryVerses();
       const verse = all[weekKey];
       const isDone = !!(state.memorized && state.memorized[weekKey]);
 
+      // 세그먼트 버튼 활성 상태 업데이트
+      document.querySelectorAll('.mem-week-btn').forEach(btn => {
+        const active = Number(btn.dataset.offset) === memoryWeekOffset;
+        btn.className = active
+          ? 'mem-week-btn py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm transition'
+          : 'mem-week-btn py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition';
+      });
+
       const [, m, d] = weekKey.split('-');
-      document.getElementById('memory-week-badge').textContent = `${Number(m)}/${Number(d)} 주일 암송`;
+      const offsetLabel = memoryWeekOffset === -1 ? '지난주' : memoryWeekOffset === 1 ? '다음주' : '이번주';
+      const topicSuffix = verse && verse.topic ? ` · ${verse.topic}` : '';
+      document.getElementById('memory-week-badge').textContent = `${offsetLabel} · ${Number(m)}/${Number(d)} 주일${topicSuffix}`;
 
       const refEl = document.getElementById('memory-ref-title');
       const previewEl = document.getElementById('memory-preview-text');
@@ -1809,7 +1861,7 @@
         previewEl.className = 'text-[14px] text-ios-label leading-relaxed break-keep';
       } else {
         refEl.textContent = '등록된 암송 말씀이 없습니다';
-        previewEl.textContent = '아래 [암송 목록 · 추가] 버튼을 눌러 이번 주 교회 암송 말씀을 등록해 보세요.';
+        previewEl.textContent = `아래 [암송 목록 · 추가] 버튼을 눌러 ${offsetLabel}(${Number(m)}/${Number(d)}) 암송 말씀을 등록해 보세요.`;
         previewEl.className = 'text-[13px] text-ios-secondary leading-relaxed break-keep';
       }
 
@@ -1862,13 +1914,13 @@
     function toggleCurrentWeekMemorized(event) {
       const item = SCHEDULE[activeQuestIndex];
       if (!item) return;
-      const weekKey = getMemoryWeekKeyForDate(item.dateStr);
+      const weekKey = getDisplayedMemoryWeekKey(item.dateStr);
       toggleWeekMemorized(weekKey, event);
     }
 
     function openMemoryPracticeModal(specificWeekKey) {
       const item = SCHEDULE[activeQuestIndex];
-      const weekKey = specificWeekKey || getMemoryWeekKeyForDate(item.dateStr);
+      const weekKey = specificWeekKey || getDisplayedMemoryWeekKey(item.dateStr);
       const all = getAllMemoryVerses();
       const verse = all[weekKey];
 
@@ -1969,7 +2021,7 @@
 
     function openVerseManagerModal(prefillDate) {
       const item = SCHEDULE[activeQuestIndex];
-      const targetWeek = prefillDate || getMemoryWeekKeyForDate(item.dateStr);
+      const targetWeek = prefillDate || getDisplayedMemoryWeekKey(item.dateStr);
       const all = getAllMemoryVerses();
       const existing = all[targetWeek];
 
