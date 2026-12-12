@@ -16,6 +16,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <!-- Pretendard & Inter for crisp iOS typography -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Google Fonts for Korean Serif (명조) & Handwriting (손글씨) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
@@ -104,6 +108,16 @@
 
     .jesus-words {
       color: var(--ios-jesus-red);
+    }
+
+    .bible-font-sans {
+      font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+    }
+    .bible-font-serif {
+      font-family: 'Gowun Batang', 'AppleMyungjo', 'Batang', serif;
+    }
+    .bible-font-dodum {
+      font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif;
     }
 
     body {
@@ -541,19 +555,65 @@
 
         <!-- Scripture Reading Card -->
         <div class="ios-card p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2 border-b border-ios-separator pb-3">
-            <div class="min-w-0">
-              <p id="bible-reader-subtitle" class="text-[11px] font-semibold text-ios-secondary truncate">개역한글 · 어려운 단어 칩을 눌러 뜻 확인</p>
-              <h2 id="bible-reader-title" class="text-[20px] font-bold text-ios-label mt-0.5 truncate">창세기 1장</h2>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="flex items-center gap-1 bg-ios-fillLight rounded-full px-1.5 py-1">
-                <button onclick="adjustBibleFontSize(-1)" aria-label="글자 작게" class="w-6 h-6 rounded-full bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가-</button>
-                <span id="bible-font-size-label" class="text-[11px] font-bold text-ios-secondary px-1 min-w-[24px] text-center">17</span>
-                <button onclick="adjustBibleFontSize(1)" aria-label="글자 크게" class="w-6 h-6 rounded-full bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가+</button>
+          <div class="space-y-2.5 border-b border-ios-separator pb-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p id="bible-reader-subtitle" class="text-[11px] font-semibold text-ios-secondary truncate">개역한글 · 구절 터치 시 형광펜·복사·번역 비교</p>
+                <h2 id="bible-reader-title" class="text-[20px] font-bold text-ios-label mt-0.5 truncate">창세기 1장</h2>
               </div>
-              <button onclick="openCurrentBibleBookGuide()" class="px-3 py-1.5 rounded-full bg-ios-fillLight text-xs font-semibold text-ios-secondary active:scale-95 transition">
+              <button onclick="openCurrentBibleBookGuide()" class="px-3 py-1.5 rounded-full bg-ios-fillLight text-xs font-semibold text-ios-secondary shrink-0 active:scale-95 transition">
                 권 가이드
+              </button>
+            </div>
+
+            <!-- Font Family, Font Size & Multi-Select Toolbar -->
+            <div class="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
+              <div class="flex items-center gap-1.5">
+                <!-- Font Family Selector -->
+                <div class="grid grid-cols-3 gap-0.5 bg-ios-fillLight rounded-full p-0.5">
+                  <button type="button" data-font="sans" onclick="setBibleFontFamily('sans')" class="bible-ff-btn px-2 py-1 rounded-full text-[11px] font-bold bg-ios-card text-ios-label transition">고딕</button>
+                  <button type="button" data-font="serif" onclick="setBibleFontFamily('serif')" class="bible-ff-btn px-2 py-1 rounded-full text-[11px] font-medium text-ios-secondary transition">명조</button>
+                  <button type="button" data-font="dodum" onclick="setBibleFontFamily('dodum')" class="bible-ff-btn px-2 py-1 rounded-full text-[11px] font-medium text-ios-secondary transition">돋움</button>
+                </div>
+
+                <!-- Font Size Controls -->
+                <div class="flex items-center gap-1 bg-ios-fillLight rounded-full px-1.5 py-0.5">
+                  <button onclick="adjustBibleFontSize(-1)" aria-label="글자 작게" class="w-6 h-6 rounded-full bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가-</button>
+                  <span id="bible-font-size-label" class="text-[11px] font-bold text-ios-secondary px-1 min-w-[22px] text-center">17</span>
+                  <button onclick="adjustBibleFontSize(1)" aria-label="글자 크게" class="w-6 h-6 rounded-full bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가+</button>
+                </div>
+              </div>
+
+              <!-- Multi-verse Select Mode Toggle -->
+              <button type="button" id="btn-multi-select-toggle" onclick="toggleBibleMultiSelectMode()" class="px-2.5 py-1 rounded-full bg-ios-fillLight text-ios-blue text-[11px] font-semibold active:scale-95 transition">
+                여러 절 선택
+              </button>
+            </div>
+          </div>
+
+          <!-- Multi-Select Floating Action Bar -->
+          <div id="bible-multi-select-bar" class="hidden rounded-2xl bg-ios-blue/12 border border-ios-blue/30 p-3 space-y-2.5 animate-sheet">
+            <div class="flex items-center justify-between gap-2">
+              <span id="multi-select-count-label" class="text-xs font-bold text-ios-blue">0개 구절 선택됨</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="selectVerseRangeFill()" class="px-2.5 py-1 rounded-full bg-ios-card text-[11px] font-semibold text-ios-label active:scale-95 transition">사이 전체선택</button>
+                <button type="button" onclick="clearMultiSelectedVerses()" class="px-2.5 py-1 rounded-full bg-ios-card text-[11px] font-semibold text-ios-secondary active:scale-95 transition">선택 해제</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <!-- Batch Highlighter -->
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-ios-secondary mr-0.5">일괄 형광펜:</span>
+                <button type="button" onclick="applyMultiHighlight('yellow')" aria-label="노랑 형광펜" class="w-6 h-6 rounded-full bg-[#FFD60A] active:scale-90 transition"></button>
+                <button type="button" onclick="applyMultiHighlight('green')" aria-label="초록 형광펜" class="w-6 h-6 rounded-full bg-[#30D158] active:scale-90 transition"></button>
+                <button type="button" onclick="applyMultiHighlight('blue')" aria-label="파랑 형광펜" class="w-6 h-6 rounded-full bg-[#0A84FF] active:scale-90 transition"></button>
+                <button type="button" onclick="applyMultiHighlight('pink')" aria-label="분홍 형광펜" class="w-6 h-6 rounded-full bg-[#FF375F] active:scale-90 transition"></button>
+                <button type="button" onclick="applyMultiHighlight(null)" class="px-2 py-0.5 rounded-md bg-ios-card text-[10px] font-semibold text-ios-secondary active:scale-90 transition">지움</button>
+              </div>
+              <!-- Batch Copy -->
+              <button type="button" onclick="copyMultiSelectedVerses()" class="px-3.5 py-1.5 rounded-full bg-ios-blue text-white text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                선택 구절 복사
               </button>
             </div>
           </div>
@@ -723,13 +783,18 @@
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="copySelectedVerse()" class="py-3 px-3 rounded-[14px] bg-ios-blue text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition shadow-xs">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-            구절 복사하기
+            이 구절 복사
           </button>
-          <button type="button" onclick="compareSelectedVerseTranslations()" class="py-3 px-3 rounded-[14px] bg-ios-indigo text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition shadow-xs">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
-            번역본 비교 (NIV·NKJV)
+          <button type="button" onclick="startMultiSelectFromSingleVerse()" class="py-3 px-3 rounded-[14px] bg-ios-fillLight text-ios-blue font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            여러 구절 함께 선택
           </button>
         </div>
+
+        <button type="button" onclick="compareSelectedVerseTranslations()" class="w-full py-3 px-3 rounded-[14px] bg-ios-indigo text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+          번역본 비교 (개역한글 · 현대인의 성경 · NIV · NKJV)
+        </button>
 
         <!-- Parallel Translations Result Box -->
         <div id="va-compare-section" class="hidden space-y-2 pt-1">
@@ -1194,6 +1259,7 @@
       soundEnabled: true,
       theme: 'dark',          // 'dark' | 'light' (기본: 눈이 편한 다크 모드)
       bibleFontSize: 17,      // 성경 리더 글자 크기 (px)
+      bibleFontFamily: 'sans', // 'sans' (고딕) | 'serif' (명조) | 'dodum' (돋움)
       bibleVersion: 'KRV',    // 'KRV' (개역한글) | 'KLB' (현대인의 성경)
       showWordGlossary: true, // 개역한글 어려운 단어 설명 표시 여부
       syncUrl: ''             // Optional Google Apps Script Web App URL
@@ -1214,6 +1280,8 @@
     let currentBibleChapter = 16;
     let currentChapterVerses = [];
     let selectedVerseInfo = null;
+    let isBibleMultiSelectMode = false;
+    let selectedVerseNumbers = new Set();
     const bibleChapterCache = {};
 
     // Normalize day status (supports legacy boolean `true` and new `{ ot, nt }` object)
@@ -1245,6 +1313,7 @@
             soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
             theme: parsed.theme === 'light' ? 'light' : 'dark',
             bibleFontSize: parsed.bibleFontSize || 17,
+            bibleFontFamily: ['sans', 'serif', 'dodum'].includes(parsed.bibleFontFamily) ? parsed.bibleFontFamily : 'sans',
             bibleVersion: parsed.bibleVersion === 'KLB' ? 'KLB' : 'KRV',
             showWordGlossary: parsed.showWordGlossary !== undefined ? !!parsed.showWordGlossary : true,
             syncUrl: parsed.syncUrl || ''
@@ -2664,11 +2733,187 @@
       const next = Math.min(24, Math.max(14, (state.bibleFontSize || 17) + delta));
       state.bibleFontSize = next;
       saveState();
-      const container = document.getElementById('bible-verses-container');
-      if (container) container.style.fontSize = `${next}px`;
-      const sizeLabel = document.getElementById('bible-font-size-label');
-      if (sizeLabel) sizeLabel.textContent = String(next);
+      applyBibleTypography();
       showToast(`글자 크기 ${next}px`);
+    }
+
+    function setBibleFontFamily(family) {
+      state.bibleFontFamily = ['sans', 'serif', 'dodum'].includes(family) ? family : 'sans';
+      saveState();
+      applyBibleTypography();
+      const names = { sans: '고딕체', serif: '명조체', dodum: '돋움체' };
+      showToast(`글씨체: ${names[state.bibleFontFamily]}`);
+    }
+
+    function applyBibleTypography() {
+      const container = document.getElementById('bible-verses-container');
+      const fontSize = state.bibleFontSize || 17;
+      const fontFamily = state.bibleFontFamily || 'sans';
+
+      if (container) {
+        container.style.fontSize = `${fontSize}px`;
+        container.classList.remove('bible-font-sans', 'bible-font-serif', 'bible-font-dodum');
+        container.classList.add(`bible-font-${fontFamily}`);
+      }
+
+      const sizeLabel = document.getElementById('bible-font-size-label');
+      if (sizeLabel) sizeLabel.textContent = String(fontSize);
+
+      document.querySelectorAll('.bible-ff-btn').forEach(btn => {
+        const active = btn.dataset.font === fontFamily;
+        btn.className = active
+          ? 'bible-ff-btn px-2 py-1 rounded-full text-[11px] font-bold bg-ios-card text-ios-label shadow-2xs transition'
+          : 'bible-ff-btn px-2 py-1 rounded-full text-[11px] font-medium text-ios-secondary transition';
+      });
+    }
+
+    function toggleBibleMultiSelectMode(forceState) {
+      isBibleMultiSelectMode = forceState !== undefined ? forceState : !isBibleMultiSelectMode;
+      if (!isBibleMultiSelectMode) {
+        selectedVerseNumbers.clear();
+      }
+      updateBibleMultiSelectUI();
+      renderBibleVersesList();
+    }
+
+    function startMultiSelectFromSingleVerse() {
+      const vNum = selectedVerseInfo ? Number(selectedVerseInfo.verse) : null;
+      closeVerseActionModal();
+      isBibleMultiSelectMode = true;
+      selectedVerseNumbers.clear();
+      if (vNum !== null) selectedVerseNumbers.add(vNum);
+      updateBibleMultiSelectUI();
+      renderBibleVersesList();
+      showToast('원하는 구절들을 추가로 터치해 선택하세요.');
+    }
+
+    function updateBibleMultiSelectUI() {
+      const toggleBtn = document.getElementById('btn-multi-select-toggle');
+      const bar = document.getElementById('bible-multi-select-bar');
+      const countLabel = document.getElementById('multi-select-count-label');
+
+      if (toggleBtn) {
+        if (isBibleMultiSelectMode) {
+          toggleBtn.textContent = '선택 완료';
+          toggleBtn.className = 'px-2.5 py-1 rounded-full bg-ios-blue text-white text-[11px] font-bold active:scale-95 transition';
+        } else {
+          toggleBtn.textContent = '여러 절 선택';
+          toggleBtn.className = 'px-2.5 py-1 rounded-full bg-ios-fillLight text-ios-blue text-[11px] font-semibold active:scale-95 transition';
+        }
+      }
+
+      if (bar) {
+        bar.classList.toggle('hidden', !isBibleMultiSelectMode);
+      }
+
+      if (countLabel) {
+        countLabel.textContent = `${selectedVerseNumbers.size}개 구절 선택됨`;
+      }
+    }
+
+    function handleVerseRowClick(verseNum) {
+      const num = Number(verseNum);
+      if (isBibleMultiSelectMode) {
+        if (selectedVerseNumbers.has(num)) {
+          selectedVerseNumbers.delete(num);
+        } else {
+          selectedVerseNumbers.add(num);
+        }
+        updateBibleMultiSelectUI();
+        renderBibleVersesList();
+      } else {
+        openVerseActionModal(num);
+      }
+    }
+
+    function selectVerseRangeFill() {
+      if (selectedVerseNumbers.size < 2) {
+        showToast('먼저 시작 절과 끝 절 2개를 선택해 주세요.');
+        return;
+      }
+      const nums = Array.from(selectedVerseNumbers).sort((a, b) => a - b);
+      const minV = nums[0];
+      const maxV = nums[nums.length - 1];
+      currentChapterVerses.forEach(v => {
+        const n = Number(v.verse);
+        if (n >= minV && n <= maxV) selectedVerseNumbers.add(n);
+      });
+      updateBibleMultiSelectUI();
+      renderBibleVersesList();
+      showToast(`${minV}절~${maxV}절 사이 구절을 모두 선택했습니다.`);
+    }
+
+    function clearMultiSelectedVerses() {
+      selectedVerseNumbers.clear();
+      updateBibleMultiSelectUI();
+      renderBibleVersesList();
+    }
+
+    function formatVerseRangesLabel(sortedNums) {
+      if (sortedNums.length === 0) return '';
+      const ranges = [];
+      let start = sortedNums[0];
+      let prev = sortedNums[0];
+      for (let i = 1; i < sortedNums.length; i++) {
+        if (sortedNums[i] === prev + 1) {
+          prev = sortedNums[i];
+        } else {
+          ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+          start = prev = sortedNums[i];
+        }
+      }
+      ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+      return ranges.join(',');
+    }
+
+    function copyMultiSelectedVerses() {
+      if (selectedVerseNumbers.size === 0) {
+        showToast('복사할 구절을 먼저 선택해 주세요.');
+        return;
+      }
+      const [bookName] = ALL_BOOKS_66[currentBibleBookId - 1];
+      const verLabel = state.bibleVersion === 'KLB' ? '현대인의 성경' : '개역한글';
+      const sortedNums = Array.from(selectedVerseNumbers).sort((a, b) => a - b);
+      const verseMap = {};
+      currentChapterVerses.forEach(v => { verseMap[Number(v.verse)] = v.text; });
+
+      const refHeader = `[${bookName} ${currentBibleChapter}:${formatVerseRangesLabel(sortedNums)}] (${verLabel})`;
+      const lines = sortedNums
+        .filter(n => verseMap[n])
+        .map(n => `${n} ${verseMap[n]}`);
+
+      const fullCopyText = `${refHeader}\n${lines.join('\n')}`;
+      const ta = document.createElement('textarea');
+      ta.value = fullCopyText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+
+      playSuccessSound(false);
+      showToast(`📋 ${sortedNums.length}개 구절이 복사되었습니다.`);
+      toggleBibleMultiSelectMode(false);
+    }
+
+    function applyMultiHighlight(color) {
+      if (selectedVerseNumbers.size === 0) {
+        showToast('형광펜을 적용할 구절을 먼저 선택해 주세요.');
+        return;
+      }
+      if (!state.highlights) state.highlights = {};
+      selectedVerseNumbers.forEach(vNum => {
+        const hKey = `${currentBibleBookId}-${currentBibleChapter}-${vNum}`;
+        if (!color) delete state.highlights[hKey];
+        else state.highlights[hKey] = color;
+      });
+      saveState();
+      renderBibleVersesList();
+      if (!color) {
+        showToast(`${selectedVerseNumbers.size}개 구절의 형광펜을 지웠습니다.`);
+      } else {
+        playSuccessSound(false);
+        showToast(`🖍️ ${selectedVerseNumbers.size}개 구절에 형광펜을 칠했습니다.`);
+      }
     }
 
     function openTodayPassageInBible(part) {
@@ -2770,12 +3015,17 @@
     function renderBibleVersesList() {
       const container = document.getElementById('bible-verses-container');
       if (!container) return;
-      container.style.fontSize = `${state.bibleFontSize || 17}px`;
+      applyBibleTypography();
 
       container.innerHTML = currentChapterVerses.map(v => {
-        const hKey = `${currentBibleBookId}-${currentBibleChapter}-${v.verse}`;
+        const vNum = Number(v.verse);
+        const hKey = `${currentBibleBookId}-${currentBibleChapter}-${vNum}`;
         const hColor = state.highlights && state.highlights[hKey];
         const hClass = hColor && HIGHLIGHT_STYLES[hColor] ? HIGHLIGHT_STYLES[hColor] : '';
+        const isSelected = isBibleMultiSelectMode && selectedVerseNumbers.has(vNum);
+        const selectClass = isSelected
+          ? 'bg-ios-blue/18 rounded-xl px-2.5 py-1.5 -mx-2.5 ring-2 ring-ios-blue'
+          : hClass;
         const formattedVerseHtml = formatJesusWordsHtml(v.text, currentBibleBookId);
 
         const matches = findGlossaryMatches(v.text);
@@ -2787,10 +3037,14 @@
             }).join('')}</div>`
           : '';
 
+        const checkboxPrefix = isBibleMultiSelectMode
+          ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full mr-1.5 align-middle text-[10px] font-bold ${isSelected ? 'bg-ios-blue text-white' : 'border border-ios-secondary/60 text-transparent'}">✓</span>`
+          : '';
+
         return `
-          <div onclick="openVerseActionModal(${v.verse})" class="pb-1 cursor-pointer active:opacity-80 transition ${hClass}">
+          <div onclick="handleVerseRowClick(${vNum})" class="pb-1 cursor-pointer active:opacity-80 transition ${selectClass}">
             <p class="leading-[1.85] break-keep text-ios-label">
-              <span class="inline-block min-w-[1.6rem] text-[12px] font-bold text-ios-blue/90 mr-1 select-none">${v.verse}</span>${formattedVerseHtml}
+              ${checkboxPrefix}<span class="inline-block min-w-[1.6rem] text-[12px] font-bold text-ios-blue/90 mr-1 select-none">${vNum}</span>${formattedVerseHtml}
             </p>
             ${chipsHtml}
           </div>
@@ -2801,6 +3055,8 @@
     async function loadBibleChapter(bookId, chapter) {
       currentBibleBookId = bookId;
       currentBibleChapter = chapter;
+      selectedVerseNumbers.clear();
+      updateBibleMultiSelectUI();
 
       const [bookName] = ALL_BOOKS_66[bookId - 1];
       document.getElementById('bible-book-select').value = String(bookId);
@@ -2811,9 +3067,7 @@
       renderBibleTodayPills();
 
       const container = document.getElementById('bible-verses-container');
-      container.style.fontSize = `${state.bibleFontSize || 17}px`;
-      const sizeLabel = document.getElementById('bible-font-size-label');
-      if (sizeLabel) sizeLabel.textContent = String(state.bibleFontSize || 17);
+      applyBibleTypography();
       container.innerHTML = `<div class="py-16 text-center text-sm text-ios-secondary">📖 ${bookName} ${chapter}장 불러오는 중...</div>`;
 
       try {
@@ -3183,6 +3437,7 @@
           soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
           theme: parsed.theme === 'light' ? 'light' : 'dark',
           bibleFontSize: parsed.bibleFontSize || 17,
+          bibleFontFamily: ['sans', 'serif', 'dodum'].includes(parsed.bibleFontFamily) ? parsed.bibleFontFamily : 'sans',
           bibleVersion: parsed.bibleVersion === 'KLB' ? 'KLB' : 'KRV',
           showWordGlossary: parsed.showWordGlossary !== undefined ? !!parsed.showWordGlossary : true,
           syncUrl: parsed.syncUrl || ''
@@ -3232,6 +3487,7 @@
         soundEnabled: state.soundEnabled,
         theme: state.theme,
         bibleFontSize: state.bibleFontSize,
+        bibleFontFamily: state.bibleFontFamily,
         bibleVersion: state.bibleVersion,
         showWordGlossary: state.showWordGlossary,
         syncUrl: state.syncUrl
