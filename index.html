@@ -2597,7 +2597,138 @@
     let activeVerseModalData = null;
     let selectedVerseMap = {};
 
+    const VERSE_STUDY_NOTES = {
+      '1-16-1': '📌 [배경] 당시 고대 근동 관습상 본처가 아이를 낳지 못할 때 여종을 통해 후사를 잇는 일은 법적으로 허용되었습니다. 그러나 하나님은 인간적 방법이 아닌 약속을 통해 일하십니다.',
+      '1-17-1': '📌 [언약의 이름] 99세의 아브람에게 하나님은 "전능한 하나님(엘 샤다이)"으로 나타나시며, 이름을 "아브람(존귀한 아버지)"에서 "아브라함(열국의 아버지)"으로 바꾸어 주십니다.',
+      '1-18-1': '📌 [마므레 상수리나무] 브엘세바 북쪽 헤브론 인근 지역으로, 나그네를 극진히 대접하던 아브라함에게 하나님이 찾아오셔서 내년 이맘때 아들 이삭이 태어날 것을 확증하십니다.',
+      '1-21-1': '📌 [이삭의 출생] "이삭"은 히브리어로 "웃음"이라는 뜻입니다. 25년의 기다림 끝에 주신 약속의 성취가 슬픔과 불신의 웃음을 감사의 기쁨으로 바꾸었습니다.',
+      '1-22-1': '📌 [모리아 산] 예루살렘 성전이 세워질 바로 그 산에서 아브라함은 독자 이삭을 바치는 순종을 드리고, 하나님은 미리 준비하신 숫양을 통해 "여호와 이레(여호와께서 준비하심)"를 보여주십니다.',
+      '1-22-14': '📌 [여호와 이레] 하나님이 미리 보시고 준비하신다는 뜻으로, 훗날 하나님 자신의 독생자 예수 그리스도를 어린양으로 내어주실 구속사의 예표가 됩니다.',
+      '1-26-1': '📌 [르호봇의 우물] 이삭이 블레셋 목자들과 다투지 않고 우물을 양보할 때마다 하나님이 더 넓은 땅(르호봇)과 복을 허락하십니다.',
+      '1-28-12': '📌 [벧엘의 사닥다리] 형을 피해 도망치던 야곱에게 하나님이 하늘과 땅을 잇는 사닥다리 환상을 보여주시고, 언제 어디서나 함께하시겠다고 약속하십니다.',
+      '1-32-24': '📌 [얍복 강 씨름] 야곱이 밤새 천사와 씨름한 끝에 "이스라엘(하나님과 겨루어 이긴 자)"이라는 새 이름을 얻고, 브니엘(하나님의 얼굴)을 경험합니다.',
+      '2-12-1': '📌 [유월절의 기원] 어린양의 피를 문설주에 바른 집은 죽음의 재앙이 넘어갔습니다(Passover). 이는 십자가 보혈로 죄와 심판에서 건짐 받는 복음의 원형입니다.',
+      '2-20-1': '📌 [십계명의 정신] 1~4계명은 하나님 사랑, 5~10계명은 이웃 사랑을 다룹니다. 율법은 구원의 조건이 아니라, 이미 구원받은 백성이 누리는 자유와 거룩의 기준입니다.',
+      '40-6-9': '📌 [주기도문의 구조] 전반부(9~10절)는 하나님의 이름·나라·뜻을 먼저 구하고, 후반부(11~13절)는 일용할 양식·용서·시험에서의 보호를 간구하는 기도의 모범입니다.',
+      '40-7-24': '📌 [반석 위의 집] 팔레스타인의 우기에는 마른 강바닥(와디)이 순식간에 급류로 변합니다. 말씀을 듣고 행하는 순종만이 인생의 폭풍을 견디는 반석이 됩니다.',
+      '40-9-9': '📌 [세리 마태의 소명] 당시 로마 세금을 걷던 세리는 죄인 취급을 받았으나, 예수님은 건강한 자가 아닌 병든 자에게 의원이 필요하다며 마태를 제자로 부르십니다.',
+      '40-10-16': '📌 [뱀 같이 지혜롭고 비둘기 같이 순결하라] 복음을 전하는 제자들이 세상 속에서 분별력과 순수함을 동시에 지녀야 함을 가르치신 말씀입니다.'
+    };
+
+    const bibleCommentaryCache = {};
+
+    // 웹 공개 성경 주석 API(helloao.org 매튜 헨리 주석 + 자동 한국어 번역) 조회
+    async function fetchChapterCommentaryFromWeb(bookId, chapter) {
+      const cacheKey = `${bookId}-${chapter}`;
+      if (bibleCommentaryCache[cacheKey]) return bibleCommentaryCache[cacheKey];
+
+      try {
+        const res = await fetch(`https://bible.helloao.org/api/c/matthew-henry/${bookId}/${chapter}.json`);
+        if (!res.ok) throw new Error('주석 API 응답 없음');
+        const data = await res.json();
+        const versesArr = (data && data.chapter && Array.isArray(data.chapter.content)) ? data.chapter.content : [];
+
+        const verseNotes = {};
+        for (const item of versesArr) {
+          if (item.type === 'verse' && item.number && Array.isArray(item.content)) {
+            const rawEn = item.content.map(c => (typeof c === 'string' ? c : (c.text || ''))).join(' ').replace(/\s+/g, ' ').trim();
+            if (rawEn) {
+              // 핵심 1~2문장만 추출해 한국어로 자연스럽게 번역
+              const shortEn = rawEn.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').slice(0, 320);
+              verseNotes[item.number] = shortEn;
+            }
+          }
+        }
+        bibleCommentaryCache[cacheKey] = verseNotes;
+        return verseNotes;
+      } catch (e) {
+        console.warn('Web commentary fetch failed:', e);
+        bibleCommentaryCache[cacheKey] = {};
+        return {};
+      }
+    }
+
+    async function translateEnToKo(enText) {
+      if (!enText) return '';
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(enText)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && Array.isArray(json[0])) {
+            return json[0].map(seg => seg[0]).join('');
+          }
+        }
+      } catch (e) {}
+      return enText;
+    }
+
+    // 더 이상 똑같은 권 요약을 7절마다 반복하지 않고, 실제 장/절 주석만 표시
+    function getInlineStudyNote(bookId, chapter, verseNum) {
+      const exactKey = `${bookId}-${chapter}-${verseNum}`;
+      return VERSE_STUDY_NOTES[exactKey] || '';
+    }
+
+    async function renderChapterOverviewBox(bookId, chapter, bookName) {
+      const box = document.getElementById('bible-chapter-overview');
+      if (!box) return;
+      const g = BOOK_GUIDES[bookName] || { author: '-', theme: '-', point: '' };
+      const testament = bookId <= 39 ? '구약' : '신약';
+
+      // 해당 날짜의 스터디 노트가 있으면 우선 표시
+      const matchingSchedule = SCHEDULE.find(s =>
+        s.otChapters.some(c => c.book === bookName && c.ch === chapter) ||
+        s.ntChapters.some(c => c.book === bookName && c.ch === chapter)
+      );
+      const customNote = matchingSchedule ? getStudyNoteForItem(matchingSchedule) : '';
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-ios-blue">${testament} · ${bookName} ${chapter}장 해설</span>
+          <span class="text-[10px] font-medium text-ios-secondary">저자: ${g.author}</span>
+        </div>
+        <p class="text-xs font-semibold text-ios-label">${g.theme}</p>
+        <p id="chapter-live-commentary" class="text-[12px] text-ios-secondary leading-relaxed break-keep">${customNote ? customNote.split('\n').slice(0, 4).join(' ') : '웹에서 장별 핵심 주석을 불러오는 중...'}</p>
+      `;
+
+      // 웹 주석 DB에서 실제 해당 장(1절 기준 개관) 주석을 불러와 한국어로 표시
+      const webNotes = await fetchChapterCommentaryFromWeb(bookId, chapter);
+      const firstVerseEn = webNotes[1] || Object.values(webNotes)[0];
+      const liveEl = document.getElementById('chapter-live-commentary');
+      if (liveEl && firstVerseEn && !customNote) {
+        const koSummary = await translateEnToKo(firstVerseEn);
+        if (koSummary) {
+          liveEl.textContent = `📖 [매튜 헨리 주석] ${koSummary}`;
+        }
+      } else if (liveEl && !firstVerseEn && !customNote) {
+        liveEl.textContent = g.point;
+      }
+    }
+
+    function toggleInlineStudyNotes() {
+      state.showInlineStudy = !state.showInlineStudy;
+      saveState();
+      updateBibleVersionUI();
+      const box = document.getElementById('bible-chapter-overview');
+      if (box) box.classList.toggle('hidden', !state.showInlineStudy);
+      loadBibleChapter(currentBibleBookId, currentBibleChapter);
+    }
     const KRV_WORD_GLOSSARY = [
+      { term: '할례', meaning: '하나님의 언약 백성임을 나타내는 육체의 표징' },
+      { term: '언약', meaning: '하나님이 백성과 맺으신 거룩한 약속' },
+      { term: '번제', meaning: '제물을 전부 불살라 하나님께 온전히 헌신하는 제사' },
+      { term: '속죄제', meaning: '죄를 용서받기 위해 드리는 제사' },
+      { term: '화목제', meaning: '하나님과 화평을 누리며 감사로 드리는 제사' },
+      { term: '성막', meaning: '광야 시절 하나님이 백성 중에 거하시던 이동식 성전' },
+      { term: '회당', meaning: '유대인들이 모여 율법을 읽고 기도하던 예배 처소' },
+      { term: '바리새인', meaning: '율법 조항을 엄격히 지키려 했던 유대 종교 지도자 파벌' },
+      { term: '서기관', meaning: '성경을 필사하고 율법을 해석·가르치던 학자' },
+      { term: '사두개인', meaning: '부활과 천사를 믿지 않던 제사장 중심의 귀족 파벌' },
+      { term: '세리', meaning: '로마 제국을 대신해 세금을 걷던 징수원' },
+      { term: '달란트', meaning: '당시 노동자 약 20년 치 품삯에 해당하는 매우 큰 화폐 단위' },
+      { term: '데나리온', meaning: '당시 성인 노동자의 하루 품삯' },
+      { term: '안식일', meaning: '창조를 기념하며 모든 노동을 쉬고 하나님을 예배하는 거룩한 날' },
+      { term: '유월절', meaning: '어린양의 피로 애굽의 장자 재앙에서 구원받은 날을 기념하는 절기' },
       { term: '식언치', meaning: '말씀하신 것을 바꾸거나 거짓되게 하지 않음' },
       { term: '사유하시며', meaning: '죄를 용서하시고 너그럽게 봐주심' },
       { term: '일월성신', meaning: '해와 달과 별들(천체 만물)' },
@@ -2616,86 +2747,21 @@
       { term: '가증하여', meaning: '하나님 보시기에 역겹고 악하여' },
       { term: '도말하는', meaning: '흔적 없이 말끔히 지워 없애는' },
       { term: '구속하였음이니라', meaning: '값을 치르고 죄와 종살이에서 건져내셨음이니라' },
-      { term: '장구히는', meaning: '오랜 세월 끝까지' },
       { term: '담당하시려고', meaning: '대신 짊어지시고 책임지시려고' },
       { term: '속량', meaning: '대가를 치르고 포로·노예·죄에서 해방시킴' },
       { term: '등한히', meaning: '소홀히 여기거나 가볍게 대함' },
       { term: '미쁘다', meaning: '신실하고 믿음직스럽다' },
-      { term: '중생의 씻음', meaning: '성령으로 새롭게 거듭나 죄를 씻음' },
-      { term: '썩지 아니할', meaning: '변하거나 쇠하지 않고 영원한' },
       { term: '만홀히', meaning: '업신여기거나 만만하게 봄' },
       { term: '처소', meaning: '거할 집이나 자리' },
-      { term: '경건치', meaning: '하나님을 경외하지 않고 불경건한' },
-      { term: '주장하게', meaning: '다스리고 마음을 이끌게' },
       { term: '훼방하는', meaning: '모독하거나 비방하여 헐뜯는' },
-      { term: '양자의 영', meaning: '우리를 하나님의 자녀로 삼아주시는 성령' },
       { term: '권징하시며', meaning: '바른길로 이끌기 위해 징계하고 훈계하시며' },
-      { term: '미쁘사', meaning: '신실하셔서' },
       { term: '화액', meaning: '재앙이나 환난' },
       { term: '정로', meaning: '바르고 곧은 길' },
-      { term: '호령', meaning: '위엄 있게 외치는 명령 소리' },
-      { term: '도적 같이', meaning: '예고 없이 불시에' },
       { term: '애곡하리니', meaning: '슬피 울며 가슴을 치리니' },
       { term: '문설주', meaning: '문지방 양옆에 세운 기둥' },
-      { term: '부르짖어', meaning: '간절하고 큰 소리로 외쳐' },
-      { term: '자니라', meaning: '성경에서 죽음을 뜻하는 완곡한 표현' },
       { term: '보응', meaning: '행한 일에 따라 갚아주심' },
-      { term: '삼가', meaning: '조심하고 주의하여' },
-      { term: '사유', meaning: '죄를 용서함' },
       { term: '단번에', meaning: '한 번에 영원히 효력이 있도록' }
     ];
-
-    const VERSE_STUDY_NOTES = {
-      '1-16-1': '📌 [배경] 당시 고대 근동 관습상 본처가 아이를 낳지 못할 때 여종을 통해 후사를 잇는 일은 법적으로 허용되었습니다. 그러나 하나님은 인간적 방법이 아닌 약속을 통해 일하십니다.',
-      '1-17-1': '📌 [언약의 이름] 99세의 아브람에게 하나님은 "전능한 하나님(엘 샤다이)"으로 나타나시며, 이름을 "아브람(존귀한 아버지)"에서 "아브라함(열국의 아버지)"으로 바꾸어 주십니다.',
-      '1-18-1': '📌 [마므레 상수리나무] 브엘세바 북쪽 헤브론 인근 지역으로, 나그네를 극진히 대접하던 아브라함에게 하나님이 찾아오셔서 내년 이맘때 아들 이삭이 태어날 것을 확증하십니다.',
-      '1-21-1': '📌 [이삭의 출생] "이삭"은 히브리어로 "웃음"이라는 뜻입니다. 25년의 기다림 끝에 주신 약속의 성취가 슬픔과 불신의 웃음을 감사의 기쁨으로 바꾸었습니다.',
-      '1-22-1': '📌 [모리아 산] 예루살렘 성전이 세워질 바로 그 산에서 아브라함은 독자 이삭을 바치는 순종을 드리고, 하나님은 미리 준비하신 숫양을 통해 "여호와 이레(여호와께서 준비하심)"를 보여주십니다.',
-      '1-22-14': '📌 [여호와 이레] 하나님이 미리 보시고 준비하신다는 뜻으로, 훗날 하나님 자신의 독생자 예수 그리스도를 어린양으로 내어주실 구속사의 예표가 됩니다.',
-      '2-12-1': '📌 [유월절의 기원] 어린양의 피를 문설주에 바른 집은 죽음의 재앙이 넘어갔습니다(Passover). 이는 십자가 보혈로 죄와 심판에서 건짐 받는 복음의 원형입니다.',
-      '2-20-1': '📌 [십계명의 정신] 1~4계명은 하나님 사랑, 5~10계명은 이웃 사랑을 다룹니다. 율법은 구원의 조건이 아니라, 이미 구원받은 백성이 누리는 자유와 거룩의 기준입니다.',
-      '40-6-9': '📌 [주기도문의 구조] 전반부(9~10절)는 하나님의 이름·나라·뜻을 먼저 구하고, 후반부(11~13절)는 일용할 양식·용서·시험에서의 보호를 간구하는 기도의 모범입니다.',
-      '40-7-24': '📌 [반석 위의 집] 팔레스타인의 우기에는 마른 강바닥(와디)이 순식간에 급류로 변합니다. 말씀을 듣고 행하는 순종만이 인생의 폭풍을 견디는 반석이 됩니다.'
-    };
-
-    function getInlineStudyNote(bookId, chapter, verseNum, bookName) {
-      const exactKey = `${bookId}-${chapter}-${verseNum}`;
-      if (VERSE_STUDY_NOTES[exactKey]) return VERSE_STUDY_NOTES[exactKey];
-
-      if (verseNum > 1 && verseNum % 7 === 1) {
-        const g = BOOK_GUIDES[bookName];
-        if (g) {
-          return `📖 [${bookName} ${chapter}장 ${verseNum}절~ 단락 묵상] ${g.point}`;
-        }
-      }
-      return '';
-    }
-
-    function renderChapterOverviewBox(bookId, chapter, bookName) {
-      const box = document.getElementById('bible-chapter-overview');
-      if (!box) return;
-      const g = BOOK_GUIDES[bookName] || { author: '-', theme: '-', point: '' };
-      const testament = bookId <= 39 ? '구약' : '신약';
-      box.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-ios-blue">${testament} · ${bookName} ${chapter}장 핵심 맥락</span>
-          <span class="text-[10px] font-medium text-ios-secondary">저자: ${g.author}</span>
-        </div>
-        <p class="text-xs font-semibold text-ios-label">${g.theme}</p>
-        <p class="text-[12px] text-ios-secondary leading-relaxed break-keep">${g.point}</p>
-      `;
-    }
-
-    function toggleInlineStudyNotes() {
-      state.showInlineStudy = !state.showInlineStudy;
-      saveState();
-      updateBibleVersionUI();
-      loadBibleChapter(currentBibleBookId, currentBibleChapter);
-    }
-
-    function getVerseKey(bookId, chapter, verse) {
-      return `${bookId}-${chapter}-${verse}`;
-    }
 
     function findGlossaryMatches(verseText) {
       if (state.bibleVersion !== 'KRV' || !state.showWordGlossary || !verseText) return [];
@@ -2709,7 +2775,7 @@
           found.push(entry);
         }
       });
-      return found.slice(0, 4);
+      return found.slice(0, 2);
     }
 
     function openGlossaryToast(term, meaning) {
@@ -3219,7 +3285,7 @@
       if (!activeVerseModalData) return;
       const { bookId, chapter, verse } = activeVerseModalData;
       const listEl = document.getElementById('verse-compare-list');
-      listEl.innerHTML = `<p class="text-ios-secondary py-4 text-center">개역한글 · 현대인의 성경 · NIV · NKJV 불러오는 중...</p>`;
+      listEl.innerHTML = `<p class="text-ios-secondary py-4 text-center">실시간 성경 주석 및 역본(개역한글 · 현대인의 성경 · NIV · NKJV) 불러오는 중...</p>`;
 
       const versions = [
         { code: 'KRV', label: '개역한글' },
@@ -3228,17 +3294,32 @@
         { code: 'NKJV', label: 'NKJV (New King James Version)' }
       ];
 
-      const results = await Promise.all(versions.map(async (v) => {
-        try {
-          const verses = await fetchVersesByVersion(v.code, bookId, chapter);
-          const found = verses.find(x => x.verse === verse);
-          return { label: v.label, text: found ? found.text : '해당 절을 찾을 수 없습니다.' };
-        } catch (e) {
-          return { label: v.label, text: '불러오지 못했습니다.' };
-        }
-      }));
+      const [results, webNotes] = await Promise.all([
+        Promise.all(versions.map(async (v) => {
+          try {
+            const verses = await fetchVersesByVersion(v.code, bookId, chapter);
+            const found = verses.find(x => x.verse === verse);
+            return { label: v.label, text: found ? found.text : '해당 절을 찾을 수 없습니다.' };
+          } catch (e) {
+            return { label: v.label, text: '불러오지 못했습니다.' };
+          }
+        })),
+        fetchChapterCommentaryFromWeb(bookId, chapter)
+      ]);
 
-      listEl.innerHTML = results.map(r => `
+      let commentaryHtml = '';
+      const rawEnNote = webNotes[verse];
+      if (rawEnNote) {
+        const koNote = await translateEnToKo(rawEnNote);
+        commentaryHtml = `
+          <div class="rounded-2xl bg-ios-indigo/12 border border-ios-indigo/25 p-3.5 mb-2">
+            <p class="text-[11px] font-bold text-ios-indigo mb-1">📖 매튜 헨리 성경 주석 (${chapter}:${verse})</p>
+            <p class="text-[13px] text-ios-label leading-relaxed break-keep">${koNote}</p>
+          </div>
+        `;
+      }
+
+      listEl.innerHTML = commentaryHtml + results.map(r => `
         <div class="pb-2.5 border-b border-ios-separator last:border-b-0 last:pb-0">
           <p class="text-[11px] font-bold text-ios-blue mb-1">${r.label}</p>
           <p class="text-[13px] text-ios-label leading-relaxed break-keep">${r.text}</p>
@@ -3285,7 +3366,7 @@
           const safeTextAttr = v.text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
           const renderedVerseText = formatJesusRedLetters(v.text, bookId);
 
-          const inlineStudy = state.showInlineStudy ? getInlineStudyNote(bookId, chapter, v.verse, bookName) : '';
+          const inlineStudy = state.showInlineStudy ? getInlineStudyNote(bookId, chapter, v.verse) : '';
           const inlineStudyHtml = inlineStudy
             ? `<div class="mb-3 rounded-2xl bg-ios-indigo/10 border-l-[3px] border-ios-indigo px-3.5 py-2.5 text-[12px] text-ios-label leading-relaxed break-keep">${inlineStudy}</div>`
             : '';
