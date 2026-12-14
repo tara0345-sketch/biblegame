@@ -1735,9 +1735,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             dateStr,
-            otDone: st.ot,
-            ntDone: st.nt,
-            allDone: st.ot && st.nt
+            otDone: !!st.ot,
+            ntDone: !!st.nt,
+            allDone: !!(st.ot && st.nt),
+            partial: (state.partialChapters && state.partialChapters[dateStr]) || null
           })
         });
       } catch (e) {
@@ -1757,11 +1758,45 @@
         const res = await fetch(cacheBustUrl);
         const data = await res.json();
         if (data && data.status === 'ok' && data.completed) {
-          state.completed = data.completed;
+          const remoteCompleted = data.completed || {};
+          const mergedCompleted = { ...remoteCompleted };
+          const toPushDates = [];
+
+          // 로컬에 완료되었지만 구글 시트에 아직 반영되지 않은 날짜(예: 12/13) 자동 병합 및 시트로 푸시
+          Object.keys(state.completed || {}).forEach(d => {
+            const loc = getDayStatus(d);
+            const remVal = remoteCompleted[d];
+            const rem = remVal === true
+              ? { ot: true, nt: true }
+              : (remVal && typeof remVal === 'object' ? { ot: !!remVal.ot, nt: !!remVal.nt } : { ot: false, nt: false });
+
+            const ot = loc.ot || rem.ot;
+            const nt = loc.nt || rem.nt;
+            if (ot || nt) {
+              mergedCompleted[d] = { ot, nt };
+              if (ot !== rem.ot || nt !== rem.nt) {
+                toPushDates.push({ dateStr: d, st: { ot, nt } });
+              }
+            }
+          });
+
+          state.completed = mergedCompleted;
+
+          // 부분 장수(partialChapters)도 서버에 있으면 병합
+          if (data.partialChapters && typeof data.partialChapters === 'object') {
+            state.partialChapters = { ...(state.partialChapters || {}), ...data.partialChapters };
+          }
+
           saveState();
           lastKnownLevel = calculateStats().level;
           renderAll();
-          if (showNotice) showToast('구글 시트(체크표)와 동기화 완료!');
+
+          // 시트에 누락된 로컬 완료 기록을 순차적으로 시트에 반영
+          for (const item of toPushDates) {
+            await syncStatusToGoogleSheet(item.dateStr, item.st);
+          }
+
+          if (showNotice) showToast('구글 시트(체크표)와 양방향 동기화 완료!');
         } else if (showNotice) {
           showToast('시트 응답 오류: Apps Script 배포 설정을 확인해 주세요.');
         }
@@ -1795,272 +1830,6 @@
 
       saveState();
       syncStatusToGoogleSheet(dateStr, st);
-
-      const stats = calculateStats();
-      const leveledUp = stats.level > lastKnownLevel;
-      lastKnownLevel = stats.level;
-
-      if (!wasChecked) {
-        const xpGain = part === 'ot' ? 60 : 40;
-        const fullNow = st.ot && st.nt;
-        const cx = event ? event.clientX : window.innerWidth / 2;
-        const cy = event ? event.clientY : window.innerHeight * 0.5;
-        spawnFloatingXp(cx, cy, `+${xpGain} XP`);
-        fireConfetti(leveledUp ? 130 : fullNow ? 75 : 30);
-        playSuccessSound(leveledUp);
-        if (navigator.vibrate) navigator.vibrate(leveledUp ? [60, 40, 100] : 30);
-        renderAll();
-        if (leveledUp) showLevelUpModal(stats);
-      } else {
-        renderAll();
-        showToast(part === 'ot' ? '구약 완료 체크를 해제했습니다.' : '신약 완료 체크를 해제했습니다.');
-      }
-    }
-
-    function toggleActivePart(part, event) {
-      const item = SCHEDULE[activeQuestIndex];
-      if (item) togglePartComplete(item.dateStr, part, event);
-    }
-
-    function toggleQuestComplete(dateStr, event) {
-      const st = getDayStatus(dateStr);
-      const wasFullyDone = st.ot && st.nt;
-
-      if (wasFullyDone) {
-        delete state.completed[dateStr];
-        if (state.partialChapters) delete state.partialChapters[dateStr];
-        saveState();
-        syncStatusToGoogleSheet(dateStr, { ot: false, nt: false });
-        lastKnownLevel = calculateStats().level;
-        renderAll();
-        showToast('오늘의 완료 체크를 모두 해제했습니다.');
-      } else {
-        const xpGain = (st.ot ? 0 : 60) + (st.nt ? 0 : 40);
-        const newSt = { ot: true, nt: true };
-        state.completed[dateStr] = newSt;
-        if (state.partialChapters) delete state.partialChapters[dateStr];
-        saveState();
-        syncStatusToGoogleSheet(dateStr, newSt);
-
-        const stats = calculateStats();
-        const leveledUp = stats.level > lastKnownLevel;
-        lastKnownLevel = stats.level;
-
-        const cx = event ? event.clientX : window.innerWidth / 2;
-        const cy = event ? event.clientY : window.innerHeight * 0.5;
-        spawnFloatingXp(cx, cy, `+${xpGain} XP`);
-        fireConfetti(leveledUp ? 130 : 75);
-        playSuccessSound(leveledUp);
-        if (navigator.vibrate) navigator.vibrate(leveledUp ? [60, 40, 100] : 40);
-
-        renderAll();
-        if (leveledUp) showLevelUpModal(stats);
-      }
-    }
-
-    function toggleActiveQuestComplete(event) {
-      const item = SCHEDULE[activeQuestIndex];
-      if (item) toggleQuestComplete(item.dateStr, event);
-    }
-
-    function showLevelUpModal(stats) {
-      document.getElementById('levelup-new-level').textContent = `Lv.${stats.level} 달성`;
-      document.getElementById('levelup-avatar').innerHTML = stats.avatar;
-      document.getElementById('levelup-title').textContent = stats.title;
-      document.getElementById('levelup-modal').classList.remove('hidden');
-    }
-
-    function closeLevelUpModal() {
-      document.getElementById('levelup-modal').classList.add('hidden');
-    }
-
-    function selectDefaultQuest() {
-      const todayStr = getTodayStr();
-      let idx = SCHEDULE.findIndex(x => x.dateStr === todayStr);
-      if (idx === -1) {
-        idx = SCHEDULE.findIndex(x => !isDayFullyDone(x.dateStr));
-        if (idx === -1) idx = SCHEDULE.length - 1;
-      }
-      activeQuestIndex = idx;
-      memoryWeekOffset = 0;
-      renderHomeTab();
-    }
-
-    function shiftActiveQuest(delta) {
-      const next = activeQuestIndex + delta;
-      if (next >= 0 && next < SCHEDULE.length) {
-        activeQuestIndex = next;
-        memoryWeekOffset = 0;
-        renderHomeTab();
-      }
-    }
-
-    function jumpToMissedQuests() {
-      switchTab('schedule');
-      setStatusFilter('missed');
-      setMonthFilter('all');
-    }
-
-    function renderHeader(stats) {
-      document.getElementById('player-level-badge').textContent = `Lv.${stats.level}`;
-      document.getElementById('player-title').textContent = stats.title;
-      document.getElementById('player-streak').textContent = stats.currentStreak;
-
-      const overallRatio = stats.completedCount / SCHEDULE.length;
-      const overallPct = (overallRatio * 100).toFixed(1);
-      document.getElementById('player-overall-pct').textContent = `${overallPct}%`;
-
-      const circumference = 207.35;
-      const offset = circumference * (1 - Math.min(1, overallRatio));
-      document.getElementById('ring-progress-circle').style.strokeDashoffset = offset;
-      document.getElementById('ring-days-count').textContent = stats.completedCount;
-
-      document.getElementById('player-xp-text').textContent = `${stats.currentXp.toLocaleString()} / ${stats.nextLevelXp.toLocaleString()} XP`;
-      const xpPct = Math.min(100, (stats.currentXp / stats.nextLevelXp) * 100);
-      document.getElementById('player-xp-bar').style.width = `${xpPct}%`;
-
-      document.getElementById('round1-text').textContent = `${stats.r1Done} / 170일`;
-      document.getElementById('round1-bar').style.width = `${(stats.r1Done / 170) * 100}%`;
-
-      document.getElementById('round2-text').textContent = `${stats.r2Done} / 174일`;
-      document.getElementById('round2-bar').style.width = `${(stats.r2Done / 174) * 100}%`;
-    }
-
-    function renderHomeTab(stats) {
-      const s = stats || calculateStats();
-      const item = SCHEDULE[activeQuestIndex];
-      const todayStr = getTodayStr();
-      const st = getDayStatus(item.dateStr);
-      const isDone = st.ot && st.nt;
-
-      const missedBanner = document.getElementById('missed-banner');
-      if (s.missedList.length > 0) {
-        missedBanner.classList.remove('hidden');
-        document.getElementById('missed-count-text').textContent = s.missedList.length;
-      } else {
-        missedBanner.classList.add('hidden');
-      }
-
-      const roundBadge = document.getElementById('quest-round-badge');
-      roundBadge.textContent = item.round;
-      roundBadge.className = item.round === '1독'
-        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ios-green/15 text-ios-green'
-        : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ios-indigo/20 text-ios-indigo';
-
-      document.getElementById('quest-day-num').textContent = `Day ${item.dayNum} / ${SCHEDULE.length}`;
-      const [y, m, d] = item.dateStr.split('-');
-      document.getElementById('quest-date-title').textContent = `${y}년 ${Number(m)}월 ${Number(d)}일 (${item.dayName})`;
-
-      const jumpWrap = document.getElementById('jump-today-wrap');
-      if (item.dateStr !== todayStr && SCHEDULE_MAP[todayStr]) {
-        jumpWrap.classList.remove('hidden');
-      } else {
-        jumpWrap.classList.add('hidden');
-      }
-
-      const checkSvg = '<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-
-      const otCheck = document.getElementById('quest-ot-check');
-      const otTextEl = document.getElementById('quest-ot-text');
-      otTextEl.textContent = item.otText;
-      document.getElementById('quest-ot-count').textContent = `${item.otCount}장`;
-
-      if (st.ot) {
-        otCheck.className = 'w-7 h-7 rounded-full bg-ios-orange flex items-center justify-center shrink-0 transition-all shadow-sm';
-        otCheck.innerHTML = checkSvg;
-        otTextEl.className = 'text-[16px] font-semibold text-ios-secondary line-through mt-0.5 truncate';
-      } else {
-        otCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-fill bg-ios-card flex items-center justify-center shrink-0 transition-all';
-        otCheck.innerHTML = '';
-        otTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
-      }
-      renderChapterPillsForPart(item, 'ot', st.ot);
-
-      const ntCheck = document.getElementById('quest-nt-check');
-      const ntTextEl = document.getElementById('quest-nt-text');
-      ntTextEl.textContent = item.ntText;
-      document.getElementById('quest-nt-count').textContent = `${item.ntCount}장`;
-
-      if (st.nt) {
-        ntCheck.className = 'w-7 h-7 rounded-full bg-ios-blue flex items-center justify-center shrink-0 transition-all shadow-sm';
-        ntCheck.innerHTML = checkSvg;
-        ntTextEl.className = 'text-[16px] font-semibold text-ios-secondary line-through mt-0.5 truncate';
-      } else {
-        ntCheck.className = 'w-7 h-7 rounded-full border-2 border-ios-fill bg-ios-card flex items-center justify-center shrink-0 transition-all';
-        ntCheck.innerHTML = '';
-        ntTextEl.className = 'text-[16px] font-bold text-ios-label mt-0.5 truncate';
-      }
-      renderChapterPillsForPart(item, 'nt', st.nt);
-
-      document.getElementById('quest-total-ch').textContent = `${item.totalChapters}장`;
-
-      const statusLabel = document.getElementById('quest-status-label');
-      const btnComplete = document.getElementById('btn-complete-quest');
-
-      if (isDone) {
-        statusLabel.textContent = '오늘 완독 완료';
-        statusLabel.className = 'font-semibold text-ios-green';
-        btnComplete.innerHTML = '오늘 말씀 완료됨 · 다시 누르면 취소';
-        btnComplete.className = 'w-full py-3.5 px-5 rounded-[16px] font-semibold text-[15px] flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-ios-green/15 text-ios-green';
-      } else {
-        const isMissed = item.dateStr < todayStr;
-        const remainXp = (st.ot ? 0 : 60) + (st.nt ? 0 : 40);
-        if (st.ot || st.nt) {
-          statusLabel.textContent = st.ot ? '구약 완료 · 신약 남음' : '신약 완료 · 구약 남음';
-          statusLabel.className = 'font-semibold text-ios-blue';
-          btnComplete.innerHTML = st.ot ? `신약까지 완료 (+${remainXp} XP)` : `구약까지 완료 (+${remainXp} XP)`;
-        } else {
-          statusLabel.textContent = isMissed ? '보충 필요' : '장별 부분 체크 가능';
-          statusLabel.className = isMissed ? 'font-semibold text-ios-red' : 'font-semibold text-ios-secondary';
-          btnComplete.innerHTML = `구약·신약 한 번에 완료 (+${remainXp} XP)`;
-        }
-        btnComplete.className = 'w-full py-3.5 px-5 rounded-[16px] font-semibold text-[15px] flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-ios-blue text-white shadow-sm';
-      }
-
-      renderMemoryCard(item.dateStr);
-    }
-
-    function toggleChapterPartial(dateStr, part, chIdx, event) {
-      const item = SCHEDULE_MAP[dateStr];
-      if (!item) return;
-      const chapters = part === 'ot' ? item.otChapters : item.ntChapters;
-      const st = getDayStatus(dateStr);
-
-      if (!state.partialChapters) state.partialChapters = {};
-      if (!state.partialChapters[dateStr]) state.partialChapters[dateStr] = {};
-
-      let readSet;
-      if (st[part]) {
-        st[part] = false;
-        if (!st.ot && !st.nt) delete state.completed[dateStr];
-        else state.completed[dateStr] = st;
-        syncStatusToGoogleSheet(dateStr, st);
-        readSet = new Set(chapters.map((_, i) => i).filter(i => i !== chIdx));
-      } else {
-        readSet = new Set(state.partialChapters[dateStr][part] || []);
-        if (readSet.has(chIdx)) readSet.delete(chIdx);
-        else readSet.add(chIdx);
-      }
-
-      if (readSet.size >= chapters.length) {
-        delete state.partialChapters[dateStr][part];
-        if (!state.partialChapters[dateStr].ot && !state.partialChapters[dateStr].nt) {
-          delete state.partialChapters[dateStr];
-        }
-        togglePartComplete(dateStr, part, event);
-        return;
-      }
-
-      if (readSet.size === 0) {
-        delete state.partialChapters[dateStr][part];
-        if (!state.partialChapters[dateStr].ot && !state.partialChapters[dateStr].nt) {
-          delete state.partialChapters[dateStr];
-        }
-      } else {
-        state.partialChapters[dateStr][part] = [...readSet].sort((a, b) => a - b);
-      }
-
-      saveState();
       renderAll();
       if (readSet.size > 0) {
         const nextIdx = chapters.findIndex((_, i) => !readSet.has(i));
