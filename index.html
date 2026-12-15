@@ -3126,6 +3126,10 @@
       throw new Error(`${ver} 본문을 불러오지 못했습니다.`);
     }
 
+    function getVerseKey(bookId, chapter, verse) {
+      return `${bookId}-${chapter}-${verse}`;
+    }
+
     async function fetchKrvChapterVerses(bookId, chapter) {
       const ver = state.bibleVersion === 'KLB' ? 'KLB' : 'KRV';
       return fetchVersesByVersion(ver, bookId, chapter);
