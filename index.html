@@ -2,481 +2,171 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BibleLog · 성경 1년 2독</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ios: {
-              bg: 'var(--ios-bg)',
-              card: 'var(--ios-card)',
-              fillLight: 'var(--ios-fill-light)',
-              label: 'var(--ios-label)',
-              secondary: 'var(--ios-secondary)',
-              tertiary: 'var(--ios-tertiary)',
-              separator: 'var(--ios-separator)',
-              blue: '#0A84FF',
-              green: '#30D158',
-              orange: '#FF9F0A',
-              red: '#FF453A',
-              segTrack: 'var(--ios-seg-track)',
-              segActive: 'var(--ios-seg-active)',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --ios-bg: #000000;
-      --ios-card: #1C1C1E;
-      --ios-fill-light: #2C2C2E;
-      --ios-label: #FFFFFF;
-      --ios-secondary: #98989D;
-      --ios-tertiary: #636366;
-      --ios-separator: rgba(255, 255, 255, 0.12);
-      --ios-seg-track: #2C2C2E;
-      --ios-seg-active: #48484A;
-    }
-    html.light {
-      --ios-bg: #F2F2F7;
-      --ios-card: #FFFFFF;
-      --ios-fill-light: #E5E5EA;
-      --ios-label: #000000;
-      --ios-secondary: #6E6E73;
-      --ios-tertiary: #AEAEB2;
-      --ios-separator: rgba(0, 0, 0, 0.08);
-      --ios-seg-track: #E5E5EA;
-      --ios-seg-active: #FFFFFF;
-    }
-    body {
-      background: var(--ios-bg);
-      color: var(--ios-label);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-    .ios-card {
-      background: var(--ios-card);
-      border: 1px solid var(--ios-separator);
-      border-radius: 20px;
-    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes sheetUp {
-      from { transform: translateY(24px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .animate-sheet { animation: sheetUp 0.22s ease-out; }
-    .hl-yellow { background-color: rgba(250, 204, 21, 0.28); border-radius: 6px; padding: 1px 3px; }
-    .hl-green  { background-color: rgba(52, 211, 153, 0.26); border-radius: 6px; padding: 1px 3px; }
-    .hl-blue   { background-color: rgba(56, 189, 248, 0.26); border-radius: 6px; padding: 1px 3px; }
-    .hl-pink   { background-color: rgba(244, 114, 182, 0.26); border-radius: 6px; padding: 1px 3px; }
   </style>
 </head>
-<body class="min-h-screen pb-24">
-
-  <!-- ==================== 상단 고정 헤더 ==================== -->
-  <header class="sticky top-0 z-40 backdrop-blur-xl bg-ios-bg/85 border-b border-ios-separator px-4 py-3">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div>
-        <h1 class="text-[18px] font-bold tracking-tight text-ios-label">BibleLog <span class="text-ios-blue text-xs font-semibold">1년 2독</span></h1>
-        <p id="header-progress-text" class="text-[11px] text-ios-secondary">진도율 계산 중...</p>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen antialiased selection:bg-blue-500/30">
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="./icon.png" alt="BibleLog" class="w-8 h-8 rounded-xl border border-white/10 shrink-0" onerror="this.style.display='none'" />
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-tight truncate">Bible<span class="text-sky-400">Log</span></h1>
+          <p id="sync-status" class="text-[11px] text-zinc-400 truncate">자동 동기화 준비 중...</p>
+        </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="btn-sync-now" onclick="pullFromGoogleSheet(true)" aria-label="동기화" class="w-9 h-9 rounded-full bg-ios-fillLight text-ios-label flex items-center justify-center active:scale-90 transition" title="구글 시트 동기화">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-sync" onclick="syncFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-200 transition active:scale-95">
+          🔄 동기화
         </button>
-        <button onclick="toggleTheme()" aria-label="테마 전환" class="w-9 h-9 rounded-full bg-ios-fillLight text-ios-label flex items-center justify-center active:scale-90 transition" title="라이트/다크">
-          <span id="theme-icon" class="text-sm">🌙</span>
-        </button>
-        <button onclick="openSettingsModal()" aria-label="설정" class="w-9 h-9 rounded-full bg-ios-fillLight text-ios-label flex items-center justify-center active:scale-90 transition" title="설정">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs transition active:scale-95" title="설정">
+          ⚙️
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== 메인 콘텐츠 ==================== -->
-  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
-
-    <!-- TAB 1: 홈 (오늘의 말씀) -->
-    <section id="tab-home" class="space-y-4">
-      <div class="ios-card p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-semibold text-ios-secondary">전체 2독 진도율</p>
-            <p id="home-overall-pct" class="text-[24px] font-bold text-ios-label tracking-tight">0.0%</p>
-          </div>
-          <div class="text-right">
-            <span id="home-streak-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ios-orange/15 text-ios-orange text-[11px] font-bold">🔥 0일째</span>
-            <p id="home-sync-label" class="text-[10px] text-ios-tertiary mt-1">동기화 대기</p>
-          </div>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-ios-fillLight overflow-hidden">
-          <div id="home-overall-bar" class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <div class="bg-ios-fillLight/60 rounded-xl p-2.5">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="text-ios-secondary font-semibold">구약 완료</span>
-              <span id="home-ot-stat" class="font-bold text-ios-label">0 / 344</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-ios-bg mt-1.5 overflow-hidden">
-              <div id="home-ot-bar" class="h-full bg-ios-orange rounded-full transition-all" style="width:0%"></div>
-            </div>
-          </div>
-          <div class="bg-ios-fillLight/60 rounded-xl p-2.5">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="text-ios-secondary font-semibold">신약 완료</span>
-              <span id="home-nt-stat" class="font-bold text-ios-label">0 / 344</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-ios-bg mt-1.5 overflow-hidden">
-              <div id="home-nt-bar" class="h-full bg-ios-green rounded-full transition-all" style="width:0%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ios-card p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <button onclick="shiftActiveQuest(-1)" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-label flex items-center justify-center active:scale-90 transition">‹</button>
-          <div class="text-center">
-            <p id="quest-round-badge" class="text-[11px] font-bold text-ios-blue">1독</p>
-            <h2 id="quest-date-title" class="text-[17px] font-bold text-ios-label">2026-12-12 (토)</h2>
-          </div>
-          <button onclick="shiftActiveQuest(1)" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-label flex items-center justify-center active:scale-90 transition">›</button>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-ios-fillLight/50 space-y-2.5 border border-ios-separator">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-[10px] font-bold text-ios-orange uppercase tracking-wider">구약 (OT)</p>
-              <p id="quest-ot-text" class="text-[15px] font-bold text-ios-label mt-0.5">-</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="openCurrentQuestInBible('ot')" class="px-2.5 py-2 rounded-xl bg-ios-blue/15 text-ios-blue text-xs font-bold active:scale-95 transition">📖 읽기</button>
-              <button id="btn-ot-toggle" onclick="toggleActivePart('ot')" class="px-3 py-2 rounded-xl text-xs font-bold transition active:scale-95">구약 완료</button>
-            </div>
-          </div>
-          <div id="quest-ot-pills" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-ios-fillLight/50 space-y-2.5 border border-ios-separator">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-[10px] font-bold text-ios-green uppercase tracking-wider">신약 (NT)</p>
-              <p id="quest-nt-text" class="text-[15px] font-bold text-ios-label mt-0.5">-</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="openCurrentQuestInBible('nt')" class="px-2.5 py-2 rounded-xl bg-ios-green/15 text-ios-green text-xs font-bold active:scale-95 transition">📖 읽기</button>
-              <button id="btn-nt-toggle" onclick="toggleActivePart('nt')" class="px-3 py-2 rounded-xl text-xs font-bold transition active:scale-95">신약 완료</button>
-            </div>
-          </div>
-          <div id="quest-nt-pills" class="flex flex-wrap gap-1.5"></div>
-        </div>
-      </div>
-
-      <div id="missed-alert-card" class="hidden ios-card p-3.5 flex items-center justify-between gap-3 border-ios-orange/40">
+  <main class="max-w-3xl mx-auto px-4 py-5 space-y-5 pb-24">
+    <!-- 전체 진도 요약 카드 -->
+    <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4">
+      <div class="flex items-end justify-between gap-4">
         <div>
-          <p class="text-xs font-bold text-ios-orange">밀린 말씀이 있습니다</p>
-          <p id="missed-alert-desc" class="text-[11px] text-ios-secondary mt-0.5"></p>
+          <p class="text-xs font-medium text-zinc-400">2026–2027 성경 1년 2독 진도율</p>
+          <p id="progress-percent" class="text-3xl font-extrabold tracking-tight text-white mt-0.5">0.0%</p>
         </div>
-        <button onclick="jumpToFirstMissed()" class="px-3 py-1.5 rounded-xl bg-ios-orange text-white text-xs font-bold shrink-0 active:scale-95 transition">이동</button>
+        <div class="text-right text-xs text-zinc-400 space-y-0.5">
+          <p>구약 <strong id="ot-done-count" class="text-amber-300">0</strong> / 344일</p>
+          <p>신약 <strong id="nt-done-count" class="text-emerald-300">0</strong> / 344일</p>
+        </div>
+      </div>
+      <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
       </div>
     </section>
 
-    <!-- TAB 2: 성경 리더 -->
-    <section id="tab-bible" class="hidden space-y-3">
-      <div class="ios-card p-3.5 space-y-3">
-        <div class="flex items-center gap-1.5">
-          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-ios-segTrack flex-1">
-            <button id="btn-ver-krv" onclick="setBibleVersion('KRV')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-ios-segActive text-ios-label shadow-sm transition">개역한글</button>
-            <button id="btn-ver-hyundae" onclick="setBibleVersion('HYUNDAE')" class="py-1.5 rounded-lg text-[11px] font-medium text-ios-secondary transition">현대어</button>
-            <button id="btn-ver-easy" onclick="setBibleVersion('EASY')" class="py-1.5 rounded-lg text-[11px] font-medium text-ios-secondary transition">쉬운성경</button>
-          </div>
-          <button onclick="openBibleSearchModal()" aria-label="성경 검색" class="w-9 h-9 rounded-xl bg-ios-fillLight text-ios-label flex items-center justify-center shrink-0 active:scale-90 transition" title="검색">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
-          </button>
-          <button onclick="openBookmarksModal()" aria-label="북마크 및 형광펜 모음" class="w-9 h-9 rounded-xl bg-ios-fillLight text-ios-label flex items-center justify-center shrink-0 active:scale-90 transition" title="북마크·형광펜">
-            <svg class="w-4 h-4 text-ios-orange" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-          </button>
-          <button onclick="openBibleChartModal()" aria-label="전체 성경 읽기표" class="px-2.5 h-9 rounded-xl bg-ios-blue/15 text-ios-blue text-xs font-bold flex items-center justify-center shrink-0 active:scale-90 transition" title="전체 성경 읽기표">읽기표</button>
+    <!-- 성경 리더 & 주석 카드 -->
+    <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="book-select" onchange="onBookChange()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
+          <select id="chapter-select" onchange="loadCurrentChapter()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
         </div>
-
-        <div class="flex items-center gap-1.5">
-          <select id="bible-book-select" onchange="onBibleBookChange()" class="flex-1 px-2.5 py-2 rounded-xl bg-ios-fillLight text-xs font-semibold text-ios-label focus:outline-none"></select>
-          <select id="bible-chapter-select" onchange="onBibleChapterChange()" class="w-20 px-2.5 py-2 rounded-xl bg-ios-fillLight text-xs font-semibold text-ios-label focus:outline-none"></select>
-          <button id="btn-tts-toggle" onclick="toggleAudioBible()" class="px-2.5 py-2 rounded-xl bg-ios-fillLight text-xs font-bold text-ios-label shrink-0 active:scale-95 transition">🔊 듣기</button>
-          <div class="flex items-center gap-1 bg-ios-fillLight rounded-xl p-1 shrink-0">
-            <button onclick="adjustBibleFontSize(-1)" class="w-6 h-6 rounded-lg bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가-</button>
-            <button onclick="adjustBibleFontSize(1)" class="w-6 h-6 rounded-lg bg-ios-card text-[11px] font-bold text-ios-label active:scale-90 transition">가+</button>
-          </div>
-        </div>
-
-        <div class="space-y-1.5 pt-1 border-t border-ios-separator">
-          <div class="flex items-center justify-between text-[11px] text-ios-secondary px-0.5">
-            <span class="font-semibold text-ios-blue">오늘의 통독 본문</span>
-            <span id="bible-version-caption">로컬 bible/ 우선 · 폴백 API</span>
-          </div>
-          <div id="bible-today-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+          <button onclick="setBibleVersion('KRV')" id="ver-KRV" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">개역</button>
+          <button onclick="setBibleVersion('HYUNDAE')" id="ver-HYUNDAE" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">현대어</button>
+          <button onclick="setBibleVersion('EASY')" id="ver-EASY" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">쉬운</button>
         </div>
       </div>
 
-      <div class="ios-card p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-ios-separator pb-3">
-          <div>
-            <p id="bible-reader-subtitle" class="text-[11px] font-semibold text-ios-secondary">구절 터치 → 형광펜 · 북마크 · 주석</p>
-            <h2 id="bible-reader-title" class="text-[20px] font-bold text-ios-label mt-0.5">창세기 1장</h2>
-          </div>
-          <button onclick="markCurrentChapterReadInChart()" id="btn-mark-ch-read" class="px-3 py-1.5 rounded-full bg-ios-fillLight text-xs font-semibold text-ios-secondary active:scale-95 transition">읽음 체크</button>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-1.5">
+          <button onclick="changeFontSize(-1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A-</button>
+          <button onclick="changeFontSize(1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A+</button>
         </div>
-
-        <!-- 로컬/웹 주석 패널 -->
-        <div id="bible-chapter-commentary" class="hidden p-3.5 rounded-2xl bg-ios-fillLight/60 border border-ios-separator space-y-1.5">
-          <div class="flex items-center justify-between">
-            <p id="bible-commentary-source" class="text-[10px] font-bold text-ios-blue">📖 주석</p>
-            <button onclick="openCommentaryModal()" class="text-[10px] font-bold text-ios-orange">전체 보기</button>
-          </div>
-          <p id="bible-chapter-commentary-text" class="text-[12px] text-ios-secondary leading-relaxed line-clamp-4"></p>
-        </div>
-
-        <div id="bible-verses-container" class="space-y-3" style="font-size: 17px;"></div>
-
-        <div class="flex items-center justify-between pt-4 border-t border-ios-separator">
-          <button onclick="shiftBibleChapter(-1)" class="px-4 py-2 rounded-xl bg-ios-fillLight text-xs font-bold text-ios-label active:scale-95 transition">‹ 이전 장</button>
-          <button onclick="shiftBibleChapter(1)" class="px-4 py-2 rounded-xl bg-ios-blue text-xs font-bold text-white active:scale-95 transition">다음 장 ›</button>
+        <div class="flex items-center gap-2">
+          <button onclick="prevChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">◀ 이전장</button>
+          <button onclick="nextChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">다음장 ▶</button>
+          <button onclick="openCommentary()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition active:scale-95">📚 주석 보기</button>
         </div>
       </div>
+
+      <!-- 본문 영역 -->
+      <article id="bible-content" class="pt-3 border-t border-zinc-800 space-y-2.5 leading-relaxed text-zinc-100" style="font-size: 17px;">
+        <p class="text-sm text-zinc-400">성경 본문을 불러오는 중입니다...</p>
+      </article>
     </section>
 
-    <!-- TAB 3: 진도표 -->
-    <section id="tab-schedule" class="hidden space-y-3">
-      <div class="ios-card p-3.5 space-y-2.5">
-        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-ios-segTrack">
-          <button id="sched-filter-all" onclick="setScheduleFilter('all')" class="py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm transition">전체</button>
-          <button id="sched-filter-missed" onclick="setScheduleFilter('missed')" class="py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition">미완료</button>
-          <button id="sched-filter-done" onclick="setScheduleFilter('done')" class="py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition">완료</button>
-        </div>
-        <select id="sched-month-select" onchange="renderScheduleTab()" class="w-full px-3 py-2 rounded-xl bg-ios-fillLight text-xs font-semibold text-ios-label focus:outline-none"></select>
+    <!-- 구글 드라이브 주석 뷰어 영역 -->
+    <section id="commentary-panel" class="hidden rounded-3xl bg-zinc-900 border border-sky-500/30 p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="commentary-title" class="text-sm font-bold text-sky-300">📚 주석</h2>
+        <button onclick="closeCommentary()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">닫기</button>
       </div>
-      <div id="schedule-list" class="space-y-2"></div>
+      <div id="commentary-body" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1 text-sm leading-relaxed text-zinc-200 whitespace-pre-wrap"></div>
     </section>
   </main>
 
-  <!-- ==================== 하단 구절 선택 툴바 ==================== -->
-  <div id="verse-action-bar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-lg bg-ios-card border border-ios-separator rounded-2xl p-3 shadow-2xl animate-sheet space-y-2.5">
-    <div class="flex items-center justify-between">
-      <span id="verse-action-title" class="text-xs font-bold text-ios-blue">창세기 1:1 선택됨</span>
-      <button onclick="clearVerseSelection()" class="text-xs text-ios-secondary px-2 py-0.5">닫기</button>
-    </div>
-    <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5">
-        <button onclick="applyHighlight('yellow')" class="w-7 h-7 rounded-full bg-yellow-400 active:scale-90 transition" title="노랑"></button>
-        <button onclick="applyHighlight('green')" class="w-7 h-7 rounded-full bg-emerald-400 active:scale-90 transition" title="초록"></button>
-        <button onclick="applyHighlight('blue')" class="w-7 h-7 rounded-full bg-sky-400 active:scale-90 transition" title="파랑"></button>
-        <button onclick="applyHighlight('pink')" class="w-7 h-7 rounded-full bg-pink-400 active:scale-90 transition" title="분홍"></button>
-        <button onclick="applyHighlight(null)" class="px-2 py-1 rounded-lg bg-ios-fillLight text-[10px] font-bold text-ios-secondary">지움</button>
+  <!-- 설정 모달 -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">설정</h3>
+        <button onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="toggleBookmarkSelected()" class="px-2.5 py-1.5 rounded-lg bg-ios-orange/15 text-ios-orange text-[11px] font-bold">북마크</button>
-        <button onclick="copySelectedVerse()" class="px-2.5 py-1.5 rounded-lg bg-ios-fillLight text-ios-label text-[11px] font-bold">복사</button>
-        <button onclick="openCommentaryModal()" class="px-2.5 py-1.5 rounded-lg bg-ios-blue text-white text-[11px] font-bold">주석</button>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-semibold text-zinc-300">Apps Script 웹 앱 URL (자동 연결됨)</label>
+        <input id="input-sync-url" type="url" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-sky-500" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button onclick="resetAllLocalData()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold">로컬 캐시 초기화</button>
+        <button onclick="saveSettingsModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">저장 및 동기화</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 하단 탭 바 ==================== -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl bg-ios-card/90 border-t border-ios-separator pb-[env(safe-area-inset-bottom)]">
-    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
-      <button id="nav-home" onclick="switchTab('home')" class="flex flex-col items-center justify-center gap-0.5 text-ios-blue">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
-        <span class="text-[10px] font-bold">오늘의 말씀</span>
-      </button>
-      <button id="nav-bible" onclick="switchTab('bible')" class="flex flex-col items-center justify-center gap-0.5 text-ios-secondary">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-        <span class="text-[10px] font-bold">성경 리더</span>
-      </button>
-      <button id="nav-schedule" onclick="switchTab('schedule')" class="flex flex-col items-center justify-center gap-0.5 text-ios-secondary">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-        <span class="text-[10px] font-bold">진도표</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ==================== MODALS ==================== -->
-  <div id="bible-search-modal" class="hidden fixed inset-0 z-[56] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeBibleSearchModal()">
-    <div class="bg-ios-bg w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[85vh] flex flex-col shadow-2xl animate-sheet overflow-hidden border border-ios-separator">
-      <div class="px-5 py-3.5 bg-ios-card border-b border-ios-separator flex items-center justify-between shrink-0">
-        <h3 class="text-[16px] font-bold text-ios-label">성경 검색</h3>
-        <button onclick="closeBibleSearchModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center font-bold text-sm">✕</button>
-      </div>
-      <div class="p-4 bg-ios-card border-b border-ios-separator flex gap-2">
-        <input id="bible-search-input" type="text" placeholder="예: 창 28, 시편 23, 사랑" onkeydown="if(event.key==='Enter') runBibleSearch()" class="flex-1 px-3 py-2 rounded-xl bg-ios-fillLight text-sm text-ios-label focus:outline-none" />
-        <button onclick="runBibleSearch()" class="px-4 py-2 rounded-xl bg-ios-blue text-white text-xs font-bold">검색</button>
-      </div>
-      <div id="bible-search-results" class="p-4 overflow-y-auto space-y-2 flex-1 text-sm text-ios-secondary">장절(예: 창 28, 요 3) 또는 단어를 입력해 검색하세요.</div>
-    </div>
-  </div>
-
-  <div id="bookmarks-modal" class="hidden fixed inset-0 z-[56] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeBookmarksModal()">
-    <div class="bg-ios-bg w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[85vh] flex flex-col shadow-2xl animate-sheet overflow-hidden border border-ios-separator">
-      <div class="px-5 py-3.5 bg-ios-card border-b border-ios-separator flex items-center justify-between shrink-0">
-        <h3 class="text-[16px] font-bold text-ios-label">북마크 보관함</h3>
-        <button onclick="closeBookmarksModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center font-bold text-sm">✕</button>
-      </div>
-      <div id="bookmarks-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
-    </div>
-  </div>
-
-  <div id="bible-chart-modal" class="hidden fixed inset-0 z-[56] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeBibleChartModal()">
-    <div class="bg-ios-bg w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[90vh] flex flex-col shadow-2xl animate-sheet overflow-hidden border border-ios-separator">
-      <div class="px-5 py-3.5 bg-ios-card border-b border-ios-separator flex items-center justify-between shrink-0">
-        <div>
-          <h3 class="text-[16px] font-bold text-ios-label">전체 성경 읽기표</h3>
-          <p id="bible-chart-summary" class="text-[11px] text-ios-secondary mt-0.5">총 0 / 1,189장 (0.0%)</p>
-        </div>
-        <button onclick="closeBibleChartModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center font-bold text-sm">✕</button>
-      </div>
-      <div class="p-3.5 bg-ios-card border-b border-ios-separator space-y-2.5 shrink-0">
-        <div class="w-full h-2 rounded-full bg-ios-fillLight overflow-hidden">
-          <div id="bible-chart-progress-bar" class="h-full bg-ios-blue rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-ios-segTrack">
-          <button id="chart-tab-ot" onclick="switchBibleChartTab('OT')" class="py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm transition">구약 (39권 · 929장)</button>
-          <button id="chart-tab-nt" onclick="switchBibleChartTab('NT')" class="py-1.5 rounded-lg text-xs font-medium text-ios-secondary transition">신약 (27권 · 260장)</button>
-        </div>
-      </div>
-      <div id="bible-chart-list" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
-    </div>
-  </div>
-
-  <div id="commentary-modal" class="hidden fixed inset-0 z-[57] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeCommentaryModal()">
-    <div class="bg-ios-bg w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[88vh] flex flex-col shadow-2xl animate-sheet overflow-hidden border border-ios-separator">
-      <div class="px-5 py-3.5 bg-ios-card border-b border-ios-separator flex items-center justify-between shrink-0">
-        <h3 id="commentary-modal-title" class="text-[16px] font-bold text-ios-label">주석 보기</h3>
-        <button onclick="closeCommentaryModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center font-bold text-sm">✕</button>
-      </div>
-      <div id="commentary-modal-body" class="p-4 overflow-y-auto space-y-3 flex-1 text-xs leading-relaxed text-ios-label"></div>
-    </div>
-  </div>
-
-  <div id="settings-modal" class="hidden fixed inset-0 z-[58] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeSettingsModal()">
-    <div class="bg-ios-bg w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] flex flex-col shadow-2xl animate-sheet overflow-hidden border border-ios-separator">
-      <div class="px-5 py-3.5 bg-ios-card border-b border-ios-separator flex items-center justify-between">
-        <h3 class="text-[16px] font-bold text-ios-label">설정 & 구글 시트 연동</h3>
-        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-ios-fillLight text-ios-secondary flex items-center justify-center font-bold text-sm">✕</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <div class="space-y-1.5">
-          <label class="text-xs font-bold text-ios-secondary">Apps Script 웹 앱 URL</label>
-          <input id="settings-sync-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl bg-ios-fillLight text-xs text-ios-label focus:outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="saveSettings()" class="py-2.5 rounded-xl bg-ios-blue text-white text-xs font-bold">저장</button>
-          <button onclick="pullFromGoogleSheet(true)" class="py-2.5 rounded-xl bg-ios-green/15 text-ios-green text-xs font-bold">지금 동기화</button>
-        </div>
-        <div class="pt-3 border-t border-ios-separator flex justify-between items-center">
-          <span class="text-xs text-ios-secondary">로컬 기록 초기화</span>
-          <button onclick="resetAllLocalData()" class="px-3 py-1.5 rounded-lg bg-ios-red/15 text-ios-red text-xs font-bold">초기화</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-zinc-900/95 text-white text-xs font-semibold shadow-xl border border-white/10"></div>
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white shadow-xl"></div>
 
   <script>
     const STORAGE_KEY = 'biblelog_2read_v1';
-    const OT_BOOKS = [
-      ['창세기', 50], ['출애굽기', 40], ['레위기', 27], ['민수기', 36], ['신명기', 34],
-      ['여호수아', 24], ['사사기', 21], ['룻기', 4], ['사무엘상', 31], ['사무엘하', 24],
-      ['열왕기상', 22], ['열왕기하', 25], ['역대상', 29], ['역대하', 36], ['에스라', 10],
-      ['느헤미야', 13], ['에스더', 10], ['욥기', 42], ['시편', 150], ['잠언', 31],
-      ['전도서', 12], ['아가', 8], ['이사야', 66], ['예레미야', 52], ['예레미야애가', 5],
-      ['에스겔', 48], ['다니엘', 12], ['호세아', 14], ['요엘', 3], ['아모스', 9],
-      ['오바댜', 1], ['요나', 4], ['미가', 7], ['나훔', 3], ['하박국', 3],
-      ['스바냐', 3], ['학개', 2], ['스가랴', 14], ['말라기', 4]
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbz2yl8rhVxhEJoIgZY_1kkfJvmrb-nrSsFODMh-tsf7KxwQUfO-YaJh-gCRrardtXEXeQ/exec';
+
+    const BIBLE_BOOKS = [
+      { id: 1, name: '창세기', short: '창', chapters: 50 }, { id: 2, name: '출애굽기', short: '출', chapters: 40 },
+      { id: 3, name: '레위기', short: '레', chapters: 27 }, { id: 4, name: '민수기', short: '민', chapters: 36 },
+      { id: 5, name: '신명기', short: '신', chapters: 34 }, { id: 6, name: '여호수아', short: '수', chapters: 24 },
+      { id: 7, name: '사사기', short: '삿', chapters: 21 }, { id: 8, name: '룻기', short: '룻', chapters: 4 },
+      { id: 9, name: '사무엘상', short: '삼상', chapters: 31 }, { id: 10, name: '사무엘하', short: '삼하', chapters: 24 },
+      { id: 11, name: '열왕기상', short: '왕상', chapters: 22 }, { id: 12, name: '열왕기하', short: '왕하', chapters: 25 },
+      { id: 13, name: '역대상', short: '대상', chapters: 29 }, { id: 14, name: '역대하', short: '대하', chapters: 36 },
+      { id: 15, name: '에스라', short: '스', chapters: 10 }, { id: 16, name: '느헤미야', short: '느', chapters: 13 },
+      { id: 17, name: '에스더', short: '에', chapters: 10 }, { id: 18, name: '욥기', short: '욥', chapters: 42 },
+      { id: 19, name: '시편', short: '시', chapters: 150 }, { id: 20, name: '잠언', short: '잠', chapters: 31 },
+      { id: 21, name: '전도서', short: '전', chapters: 12 }, { id: 22, name: '아가', short: '아', chapters: 8 },
+      { id: 23, name: '이사야', short: '사', chapters: 66 }, { id: 24, name: '예레미야', short: '렘', chapters: 52 },
+      { id: 25, name: '예레미야애가', short: '애', chapters: 5 }, { id: 26, name: '에스겔', short: '겔', chapters: 48 },
+      { id: 27, name: '다니엘', short: '단', chapters: 12 }, { id: 28, name: '호세아', short: '호', chapters: 14 },
+      { id: 29, name: '요엘', short: '욜', chapters: 3 }, { id: 30, name: '아모스', short: '암', chapters: 9 },
+      { id: 31, name: '오바댜', short: '옵', chapters: 1 }, { id: 32, name: '요나', short: '욘', chapters: 4 },
+      { id: 33, name: '미가', short: '미', chapters: 7 }, { id: 34, name: '나훔', short: '나', chapters: 3 },
+      { id: 35, name: '하박국', short: '합', chapters: 3 }, { id: 36, name: '스바냐', short: '습', chapters: 3 },
+      { id: 37, name: '학개', short: '학', chapters: 2 }, { id: 38, name: '스가랴', short: '슥', chapters: 14 },
+      { id: 39, name: '말라기', short: '말', chapters: 4 }, { id: 40, name: '마태복음', short: '마', chapters: 28 },
+      { id: 41, name: '마가복음', short: '막', chapters: 16 }, { id: 42, name: '누가복음', short: '눅', chapters: 24 },
+      { id: 43, name: '요한복음', short: '요', chapters: 21 }, { id: 44, name: '사도행전', short: '행', chapters: 28 },
+      { id: 45, name: '로마서', short: '롬', chapters: 16 }, { id: 46, name: '고린도전서', short: '고전', chapters: 16 },
+      { id: 47, name: '고린도후서', short: '고후', chapters: 13 }, { id: 48, name: '갈라디아서', short: '갈', chapters: 6 },
+      { id: 49, name: '에베소서', short: '엡', chapters: 6 }, { id: 50, name: '빌립보서', short: '빌', chapters: 4 },
+      { id: 51, name: '골로새서', short: '골', chapters: 4 }, { id: 52, name: '데살로니가전서', short: '살전', chapters: 5 },
+      { id: 53, name: '데살로니가후서', short: '살후', chapters: 3 }, { id: 54, name: '디모데전서', short: '딤전', chapters: 6 },
+      { id: 55, name: '디모데후서', short: '딤후', chapters: 4 }, { id: 56, name: '디도서', short: '딛', chapters: 3 },
+      { id: 57, name: '빌레몬서', short: '몬', chapters: 1 }, { id: 58, name: '히브리서', short: '히', chapters: 13 },
+      { id: 59, name: '야고보서', short: '약', chapters: 5 }, { id: 60, name: '베드로전서', short: '벧전', chapters: 5 },
+      { id: 61, name: '베드로후서', short: '벧후', chapters: 3 }, { id: 62, name: '요한일서', short: '요일', chapters: 5 },
+      { id: 63, name: '요한이서', short: '요이', chapters: 1 }, { id: 64, name: '요한삼서', short: '요삼', chapters: 1 },
+      { id: 65, name: '유다서', short: '유', chapters: 1 }, { id: 66, name: '요한계시록', short: '계', chapters: 22 }
     ];
-    const NT_BOOKS = [
-      ['마태복음', 28], ['마가복음', 16], ['누가복음', 24], ['요한복음', 21], ['사도행전', 28],
-      ['로마서', 16], ['고린도전서', 16], ['고린도후서', 13], ['갈라디아서', 6], ['에베소서', 6],
-      ['빌립보서', 4], ['골로새서', 4], ['데살로니가전서', 5], ['데살로니가후서', 3], ['디모데전서', 6],
-      ['디모데후서', 4], ['디도서', 3], ['빌레몬서', 1], ['히브리서', 13], ['야고보서', 5],
-      ['베드로전서', 5], ['베드로후서', 3], ['요한일서', 5], ['요한이서', 1], ['요한삼서', 1],
-      ['유다서', 1], ['요한계시록', 22]
-    ];
-    const ALL_BOOKS_66 = [...OT_BOOKS, ...NT_BOOKS];
-    const BOOK_NAME_TO_ID = {};
-    ALL_BOOKS_66.forEach(([name], idx) => { BOOK_NAME_TO_ID[name] = idx + 1; });
 
-    const BIBLE_ABBR_TO_ID = {
-      '창':1,'출':2,'레':3,'민':4,'신':5,'수':6,'삿':7,'룻':8,'삼상':9,'삼하':10,
-      '왕상':11,'왕하':12,'대상':13,'대하':14,'스':15,'느':16,'에':17,'욥':18,'시':19,'잠':20,
-      '전':21,'아':22,'사':23,'렘':24,'애':25,'겔':26,'단':27,'호':28,'욜':29,'암':30,
-      '옵':31,'욘':32,'미':33,'나':34,'합':35,'습':36,'학':37,'슥':38,'말':39,
-      '마':40,'막':41,'눅':42,'요':43,'행':44,'롬':45,'고전':46,'고후':47,'갈':48,'엡':49,
-      '빌':50,'골':51,'살전':52,'살후':53,'딤전':54,'딤후':55,'딛':56,'몬':57,'히':58,'약':59,
-      '벧전':60,'벧후':61,'요일':62,'요이':63,'요삼':64,'유':65,'계':66
-    };
-
-    function flattenChapters(books) {
-      const arr = [];
-      books.forEach(([book, count]) => {
-        for (let ch = 1; ch <= count; ch++) arr.push({ book, ch });
-      });
-      return arr;
-    }
-
-    function formatChapterRange(chapters) {
-      if (!chapters || chapters.length === 0) return '-';
-      const groups = [];
-      chapters.forEach(item => {
-        const last = groups[groups.length - 1];
-        if (last && last.book === item.book && last.end === item.ch - 1) last.end = item.ch;
-        else groups.push({ book: item.book, start: item.ch, end: item.ch });
-      });
-      return groups.map(g => g.start === g.end ? `${g.book} ${g.start}장` : `${g.book} ${g.start}~${g.end}장`).join(', ');
-    }
-
-    function buildSchedule() {
-      const otPool1 = flattenChapters(OT_BOOKS).slice(15);
-      const ntPool1 = flattenChapters(NT_BOOKS).slice(5);
-      const otPool2 = flattenChapters(OT_BOOKS);
-      const ntPool2 = flattenChapters(NT_BOOKS);
-      const days = [];
-      const start = new Date(2026, 11, 12);
-      const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
-      const totalDays = 344, round1Days = 170, round2Days = totalDays - round1Days;
-      for (let i = 0; i < totalDays; i++) {
-        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const isR1 = i < round1Days;
-        const idx = isR1 ? i : i - round1Days;
-        const len = isR1 ? round1Days : round2Days;
-        const otPool = isR1 ? otPool1 : otPool2;
-        const ntPool = isR1 ? ntPool1 : ntPool2;
-        const otChapters = otPool.slice(Math.floor((idx * otPool.length) / len), Math.floor(((idx + 1) * otPool.length) / len));
-        const ntChapters = ntPool.slice(Math.floor((idx * ntPool.length) / len), Math.floor(((idx + 1) * ntPool.length) / len));
-        days.push({ dateStr, dayName: dayNames[d.getDay()], round: isR1 ? '1독' : '2독', otChapters, ntChapters, otText: formatChapterRange(otChapters), ntText: formatChapterRange(ntChapters) });
-      }
-      return days;
-    }
-
-    const SCHEDULE = buildSchedule();
     let state = {
       completed: {}, partialChapters: {}, highlights: {}, bookmarks: {}, readChapters: {},
-      theme: 'dark', bibleFontSize: 17, bibleVersion: 'KRV', syncUrl: ''
+      theme: 'dark', bibleFontSize: 17, bibleVersion: 'KRV', syncUrl: DEFAULT_SYNC_URL,
+      currentBookId: 1, currentChapter: 1
     };
-    let activeQuestIndex = 0, currentBibleBookId = 1, currentBibleChapter = 1;
-    let selectedVerse = null, scheduleFilter = 'all', activeBibleChartTab = 'OT';
-    const localBibleCache = {};
-    const bibleChapterCache = {};
-    const commentaryCache = {};
+
+    const bibleCache = {};
 
     function loadState() {
       try {
@@ -484,12 +174,17 @@
         if (!raw) return;
         const p = JSON.parse(raw);
         state = {
-          completed: p.completed || {}, partialChapters: p.partialChapters || {},
-          highlights: p.highlights || {}, bookmarks: p.bookmarks || {}, readChapters: p.readChapters || {},
-          theme: p.theme === 'light' ? 'light' : 'dark',
+          completed: p.completed || {},
+          partialChapters: p.partialChapters || {},
+          highlights: p.highlights || {},
+          bookmarks: p.bookmarks || {},
+          readChapters: p.readChapters || {},
+          theme: p.theme || 'dark',
           bibleFontSize: p.bibleFontSize || 17,
           bibleVersion: ['KRV', 'HYUNDAE', 'EASY'].includes(p.bibleVersion) ? p.bibleVersion : 'KRV',
-          syncUrl: p.syncUrl || ''
+          syncUrl: p.syncUrl || DEFAULT_SYNC_URL,
+          currentBookId: p.currentBookId || 1,
+          currentChapter: p.currentChapter || 1
         };
       } catch (_) {}
     }
@@ -497,13 +192,6 @@
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
     }
-
-    function getTodayStr() {
-      const n = new Date();
-      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-    }
-
-    function getVerseKey(b, c, v) { return `${b}:${c}:${v}`; }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -513,497 +201,266 @@
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
-    function applyTheme() {
-      const light = state.theme === 'light';
-      document.documentElement.classList.toggle('light', light);
-      document.getElementById('theme-icon').textContent = light ? '☀️' : '🌙';
-    }
-
-    function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; saveState(); applyTheme(); }
-
-    function playChime() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); osc.stop(ctx.currentTime + 0.2);
-      } catch (_) {}
-    }
-
-    async function pullFromGoogleSheet(manual = false) {
-      if (!state.syncUrl) { if (manual) showToast('설정에서 Apps Script URL을 입력하세요.'); return; }
-      const lbl = document.getElementById('home-sync-label');
-      if (lbl) lbl.textContent = '동기화 중...';
-      try {
-        const res = await fetch(state.syncUrl);
-        const data = await res.json();
-        if (data.status !== 'ok') throw new Error(data.message || '오류');
-        const remC = data.completed || {};
-        const remP = data.partialChapters || {};
-        const batch = [];
-        SCHEDULE.forEach(item => {
-          const d = item.dateStr;
-          const loc = state.completed[d] || { ot: false, nt: false };
-          const rem = remC[d] || { ot: false, nt: false };
-          const ot = !!(loc.ot || rem.ot), nt = !!(loc.nt || rem.nt);
-          if (ot || nt) state.completed[d] = { ot, nt };
-          const p = {};
-          if (!ot) { const s = new Set([...(state.partialChapters[d]?.ot || []), ...(remP[d]?.ot || [])]); if (s.size) p.ot = [...s].sort((a,b)=>a-b); }
-          if (!nt) { const s = new Set([...(state.partialChapters[d]?.nt || []), ...(remP[d]?.nt || [])]); if (s.size) p.nt = [...s].sort((a,b)=>a-b); }
-          if (p.ot || p.nt) state.partialChapters[d] = p; else delete state.partialChapters[d];
-          if (ot !== !!rem.ot || nt !== !!rem.nt) batch.push({ dateStr: d, otDone: ot, ntDone: nt, partial: p });
-        });
-        saveState();
-        if (batch.length) await fetch(state.syncUrl, { method: 'POST', body: JSON.stringify({ action: 'batch', items: batch }) });
-        if (lbl) lbl.textContent = '시트 동기화 완료';
-        if (manual) showToast('구글 시트 동기화 완료!');
-        renderAll();
-      } catch (_) {
-        if (lbl) lbl.textContent = '동기화 실패';
-        if (manual) showToast('동기화 실패: URL/배포 확인 필요');
-      }
-    }
-
-    async function pushDateToGoogleSheet(dateStr) {
-      if (!state.syncUrl) return;
-      const c = state.completed[dateStr] || { ot: false, nt: false };
-      const p = state.partialChapters[dateStr] || null;
-      try { await fetch(state.syncUrl, { method: 'POST', body: JSON.stringify({ dateStr, otDone: !!c.ot, ntDone: !!c.nt, partial: p }) }); } catch (_) {}
-    }
-
-    function selectDefaultQuest() {
-      const today = getTodayStr();
-      const i = SCHEDULE.findIndex(x => x.dateStr === today);
-      activeQuestIndex = i >= 0 ? i : Math.max(0, SCHEDULE.findIndex(x => !state.completed[x.dateStr]?.ot || !state.completed[x.dateStr]?.nt));
-    }
-
-    function shiftActiveQuest(d) { activeQuestIndex = Math.max(0, Math.min(SCHEDULE.length - 1, activeQuestIndex + d)); renderHomeTab(); }
-
-    function toggleActivePart(part) {
-      const item = SCHEDULE[activeQuestIndex]; if (!item) return;
-      const d = item.dateStr;
-      if (!state.completed[d]) state.completed[d] = { ot: false, nt: false };
-      state.completed[d][part] = !state.completed[d][part];
-      if (state.completed[d][part] && state.partialChapters[d]) {
-        delete state.partialChapters[d][part];
-        if (!state.partialChapters[d].ot && !state.partialChapters[d].nt) delete state.partialChapters[d];
-      }
-      playChime(); saveState(); pushDateToGoogleSheet(d); renderAll();
-    }
-
-    function toggleChapterPartial(dateStr, part, chIdx) {
-      const item = SCHEDULE.find(x => x.dateStr === dateStr); if (!item) return;
-      if (!state.partialChapters[dateStr]) state.partialChapters[dateStr] = {};
-      if (!state.completed[dateStr]) state.completed[dateStr] = { ot: false, nt: false };
-      const total = part === 'ot' ? item.otChapters.length : item.ntChapters.length;
-      const set = new Set(state.partialChapters[dateStr][part] || []);
-      if (state.completed[dateStr][part]) { state.completed[dateStr][part] = false; for (let i = 0; i < total; i++) if (i !== chIdx) set.add(i); }
-      else { if (set.has(chIdx)) set.delete(chIdx); else set.add(chIdx); }
-      if (set.size >= total) { state.completed[dateStr][part] = true; delete state.partialChapters[dateStr][part]; }
-      else if (set.size > 0) state.partialChapters[dateStr][part] = [...set].sort((a,b)=>a-b);
-      else delete state.partialChapters[dateStr][part];
-      if (state.partialChapters[dateStr] && !state.partialChapters[dateStr].ot && !state.partialChapters[dateStr].nt) delete state.partialChapters[dateStr];
-      playChime(); saveState(); pushDateToGoogleSheet(dateStr); renderAll();
-    }
-
-    function renderHomeTab() {
-      let ot = 0, nt = 0, missed = 0;
-      const today = getTodayStr();
-      SCHEDULE.forEach(item => {
-        const st = state.completed[item.dateStr];
-        if (st?.ot) ot++; if (st?.nt) nt++;
-        if (item.dateStr < today && (!st?.ot || !st?.nt)) missed++;
+    function renderProgress() {
+      let ot = 0, nt = 0;
+      Object.values(state.completed || {}).forEach(v => {
+        if (v && v.ot) ot++;
+        if (v && v.nt) nt++;
       });
-      const pct = (((ot + nt) / (SCHEDULE.length * 2)) * 100).toFixed(1);
-      document.getElementById('header-progress-text').textContent = `전체 ${pct}% 완료 (구약 ${ot} · 신약 ${nt})`;
-      document.getElementById('home-overall-pct').textContent = `${pct}%`;
-      document.getElementById('home-overall-bar').style.width = `${pct}%`;
-      document.getElementById('home-ot-stat').textContent = `${ot} / ${SCHEDULE.length}`;
-      document.getElementById('home-ot-bar').style.width = `${(ot / SCHEDULE.length) * 100}%`;
-      document.getElementById('home-nt-stat').textContent = `${nt} / ${SCHEDULE.length}`;
-      document.getElementById('home-nt-bar').style.width = `${(nt / SCHEDULE.length) * 100}%`;
-
-      const mc = document.getElementById('missed-alert-card');
-      mc.classList.toggle('hidden', missed === 0);
-      if (missed > 0) document.getElementById('missed-alert-desc').textContent = `어제까지 미완료 ${missed}일이 남아 있습니다.`;
-
-      const item = SCHEDULE[activeQuestIndex]; if (!item) return;
-      const st = state.completed[item.dateStr] || { ot: false, nt: false };
-      const part = state.partialChapters[item.dateStr] || {};
-      document.getElementById('quest-round-badge').textContent = `${item.round} · Day ${activeQuestIndex + 1}`;
-      document.getElementById('quest-date-title').textContent = `${item.dateStr} (${item.dayName})`;
-      document.getElementById('quest-ot-text').textContent = item.otText;
-      document.getElementById('quest-nt-text').textContent = item.ntText;
-
-      const bOt = document.getElementById('btn-ot-toggle');
-      bOt.textContent = st.ot ? '✓ 구약 완료' : '구약 완료';
-      bOt.className = st.ot ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-ios-orange text-white transition active:scale-95' : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-ios-card border border-ios-separator text-ios-label transition active:scale-95';
-      const bNt = document.getElementById('btn-nt-toggle');
-      bNt.textContent = st.nt ? '✓ 신약 완료' : '신약 완료';
-      bNt.className = st.nt ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-ios-green text-white transition active:scale-95' : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-ios-card border border-ios-separator text-ios-label transition active:scale-95';
-
-      const pills = (chs, key, full) => {
-        const set = new Set(part[key] || []);
-        return chs.map((c, idx) => {
-          const on = full || set.has(idx);
-          return `<button type="button" onclick="toggleChapterPartial('${item.dateStr}','${key}',${idx})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition active:scale-90 ${on ? 'bg-ios-blue text-white' : 'bg-ios-card text-ios-secondary border border-ios-separator'}">${on ? '✓ ' : ''}${c.book.slice(0,1)}${c.ch}장</button>`;
-        }).join('');
-      };
-      document.getElementById('quest-ot-pills').innerHTML = pills(item.otChapters, 'ot', !!st.ot);
-      document.getElementById('quest-nt-pills').innerHTML = pills(item.ntChapters, 'nt', !!st.nt);
+      const pct = Math.min(100, ((ot + nt) / (344 * 2)) * 100);
+      document.getElementById('ot-done-count').textContent = ot;
+      document.getElementById('nt-done-count').textContent = nt;
+      document.getElementById('progress-percent').textContent = pct.toFixed(1) + '%';
+      document.getElementById('progress-bar').style.width = pct.toFixed(1) + '%';
     }
 
-    function jumpToFirstMissed() {
-      const today = getTodayStr();
-      const idx = SCHEDULE.findIndex(x => x.dateStr < today && (!state.completed[x.dateStr]?.ot || !state.completed[x.dateStr]?.nt));
-      if (idx >= 0) { activeQuestIndex = idx; renderHomeTab(); }
+    function initSelectors() {
+      const bookSel = document.getElementById('book-select');
+      bookSel.innerHTML = BIBLE_BOOKS.map(b => `<option value="${b.id}">${b.id}. ${b.name}</option>`).join('');
+      bookSel.value = state.currentBookId;
+      populateChapters(state.currentBookId, state.currentChapter);
+      updateVersionButtons();
+      document.getElementById('bible-content').style.fontSize = state.bibleFontSize + 'px';
     }
 
-    function openCurrentQuestInBible(part) {
-      const item = SCHEDULE[activeQuestIndex];
-      const first = item && (part === 'nt' ? item.ntChapters[0] : item.otChapters[0]);
-      if (first) { currentBibleBookId = BOOK_NAME_TO_ID[first.book] || 1; currentBibleChapter = first.ch; }
-      switchTab('bible'); loadBibleChapter(currentBibleBookId, currentBibleChapter);
-    }
-
-    // ==================== 성경 리더 (로컬 bible/ 우선 + API 폴백) ====================
-    function initBibleReaderUI() {
-      document.getElementById('bible-book-select').innerHTML = ALL_BOOKS_66.map(([name], i) => `<option value="${i + 1}">${i < 39 ? '[구약]' : '[신약]'} ${name}</option>`).join('');
-      populateBibleChapterOptions(currentBibleBookId);
-      updateBibleVersionUI();
-    }
-
-    function populateBibleChapterOptions(bookId) {
-      const [, maxCh] = ALL_BOOKS_66[bookId - 1];
-      document.getElementById('bible-chapter-select').innerHTML = Array.from({ length: maxCh }, (_, i) => `<option value="${i + 1}">${i + 1}장</option>`).join('');
-    }
-
-    function onBibleBookChange() { const id = Number(document.getElementById('bible-book-select').value); populateBibleChapterOptions(id); loadBibleChapter(id, 1); }
-    function onBibleChapterChange() { loadBibleChapter(currentBibleBookId, Number(document.getElementById('bible-chapter-select').value)); }
-
-    function shiftBibleChapter(delta) {
-      let b = currentBibleBookId, c = currentBibleChapter + delta;
-      const max = ALL_BOOKS_66[b - 1][1];
-      if (c < 1) { if (b > 1) { b--; c = ALL_BOOKS_66[b - 1][1]; } else c = 1; }
-      else if (c > max) { if (b < 66) { b++; c = 1; } else c = max; }
-      loadBibleChapter(b, c);
-    }
-
-    function adjustBibleFontSize(d) {
-      state.bibleFontSize = Math.max(13, Math.min(26, (state.bibleFontSize || 17) + d));
-      saveState();
-      document.getElementById('bible-verses-container').style.fontSize = `${state.bibleFontSize}px`;
-    }
-
-    function updateBibleVersionUI() {
-      const v = state.bibleVersion;
-      const setBtn = (id, active) => {
-        document.getElementById(id).className = active
-          ? 'py-1.5 rounded-lg text-[11px] font-semibold bg-ios-segActive text-ios-label shadow-sm transition'
-          : 'py-1.5 rounded-lg text-[11px] font-medium text-ios-secondary transition';
-      };
-      setBtn('btn-ver-krv', v === 'KRV');
-      setBtn('btn-ver-hyundae', v === 'HYUNDAE');
-      setBtn('btn-ver-easy', v === 'EASY');
-    }
-
-    function setBibleVersion(v) { state.bibleVersion = v; saveState(); updateBibleVersionUI(); loadBibleChapter(currentBibleBookId, currentBibleChapter); }
-
-    function renderBibleTodayPills() {
-      const item = SCHEDULE[activeQuestIndex]; const wrap = document.getElementById('bible-today-pills');
-      if (!item || !wrap) return;
-      wrap.innerHTML = [...item.otChapters, ...item.ntChapters].map(c => {
-        const bId = BOOK_NAME_TO_ID[c.book] || 1;
-        const active = bId === currentBibleBookId && c.ch === currentBibleChapter;
-        return `<button onclick="loadBibleChapter(${bId},${c.ch})" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-ios-orange text-white' : 'bg-ios-fillLight text-ios-secondary'}">${c.book} ${c.ch}장</button>`;
-      }).join('');
-    }
-
-    function stripHtmlTags(s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
-
-    function parseLocalBibleTxt(rawText, bookId, chapter) {
-      const shortName = Object.keys(BIBLE_ABBR_TO_ID).find(k => BIBLE_ABBR_TO_ID[k] === bookId) || '';
-      const fullName = ALL_BOOKS_66[bookId - 1]?.[0] || '';
-      const bookPrefix2 = String(bookId).padStart(2, '0');
-      const verses = [];
-      for (const line of rawText.splitlines ? rawText.splitlines() : rawText.split(/\r?\n/)) {
-        const s = line.trim();
-        if (!s || s.startsWith('F1,')) continue;
-        // 1) "01 1:1 본문" 형식
-        let m = s.match(/^(\d{1,2})\s+(\d+):(\d+)\s+(.*)$/);
-        if (m && Number(m[1]) === bookId && Number(m[2]) === chapter) {
-          verses.push({ verse: Number(m[3]), text: m[4].trim() }); continue;
-        }
-        // 2) "창1:1 본문" / "창세기 1:1 본문" 형식
-        m = s.match(/^\[?\s*([가-힣]+)\s*(\d+):(\d+)\s*\]?\s+(.*)$/);
-        if (m && (m[1] === shortName || m[1] === fullName || m[1] === bookPrefix2) && Number(m[2]) === chapter) {
-          verses.push({ verse: Number(m[3]), text: m[4].trim() });
-        }
+    function populateChapters(bookId, selectedCh) {
+      const book = BIBLE_BOOKS.find(b => b.id === Number(bookId)) || BIBLE_BOOKS[0];
+      const chSel = document.getElementById('chapter-select');
+      let html = '';
+      for (let i = 1; i <= book.chapters; i++) {
+        html += `<option value="${i}">${i}장</option>`;
       }
-      return verses;
+      chSel.innerHTML = html;
+      chSel.value = Math.min(selectedCh || 1, book.chapters);
     }
 
-    async function loadLocalBibleFile(ver) {
+    function onBookChange() {
+      state.currentBookId = Number(document.getElementById('book-select').value);
+      state.currentChapter = 1;
+      populateChapters(state.currentBookId, 1);
+      saveState();
+      loadCurrentChapter();
+    }
+
+    function updateVersionButtons() {
+      ['KRV', 'HYUNDAE', 'EASY'].forEach(v => {
+        const btn = document.getElementById('ver-' + v);
+        if (!btn) return;
+        btn.className = v === state.bibleVersion
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition';
+      });
+    }
+
+    function setBibleVersion(ver) {
+      state.bibleVersion = ver;
+      updateVersionButtons();
+      saveState();
+      loadCurrentChapter();
+    }
+
+    function changeFontSize(delta) {
+      state.bibleFontSize = Math.max(13, Math.min(28, state.bibleFontSize + delta));
+      document.getElementById('bible-content').style.fontSize = state.bibleFontSize + 'px';
+      saveState();
+    }
+
+    function prevChapter() {
+      if (state.currentChapter > 1) {
+        state.currentChapter--;
+      } else if (state.currentBookId > 1) {
+        state.currentBookId--;
+        const b = BIBLE_BOOKS.find(x => x.id === state.currentBookId);
+        state.currentChapter = b.chapters;
+      }
+      document.getElementById('book-select').value = state.currentBookId;
+      populateChapters(state.currentBookId, state.currentChapter);
+      saveState();
+      loadCurrentChapter();
+    }
+
+    function nextChapter() {
+      const b = BIBLE_BOOKS.find(x => x.id === state.currentBookId);
+      if (state.currentChapter < b.chapters) {
+        state.currentChapter++;
+      } else if (state.currentBookId < 66) {
+        state.currentBookId++;
+        state.currentChapter = 1;
+      }
+      document.getElementById('book-select').value = state.currentBookId;
+      populateChapters(state.currentBookId, state.currentChapter);
+      saveState();
+      loadCurrentChapter();
+    }
+
+    async function loadVersionTextFile(ver) {
+      if (bibleCache[ver]) return bibleCache[ver];
       const map = { KRV: './bible/krv.txt', HYUNDAE: './bible/hyundae.txt', EASY: './bible/easy.txt' };
-      const url = map[ver]; if (!url) return null;
-      if (localBibleCache[ver] !== undefined) return localBibleCache[ver];
+      const res = await fetch(map[ver]);
+      if (!res.ok) throw new Error('파일 없음');
+      const txt = await res.text();
+      bibleCache[ver] = parseBibleTxt(txt);
+      return bibleCache[ver];
+    }
+
+    function parseBibleTxt(raw) {
+      const data = {};
+      const shortToId = {};
+      BIBLE_BOOKS.forEach(b => { shortToId[b.short] = b.id; shortToId[b.name] = b.id; });
+
+      const reNum = /^\s*(\d{1,2})\s+(\d+)\s*:\s*(\d+)\s+(.*)$/;
+      const reKor = /^\s*\[?\s*([가-힣]+)\s*(\d+)\s*:\s*(\d+)\s*\]?\s+(.*)$/;
+
+      raw.split(/\r?\n/).forEach(line => {
+        const s = line.trim();
+        if (!s || s.startsWith('F1,')) return;
+        let m = s.match(reNum);
+        let bId, ch, vs, body;
+        if (m) {
+          bId = Number(m[1]); ch = Number(m[2]); vs = Number(m[3]); body = m[4].trim();
+          if (ch === 0 || vs === 0) return;
+        } else {
+          m = s.match(reKor);
+          if (!m) return;
+          bId = shortToId[m[1]]; ch = Number(m[2]); vs = Number(m[3]); body = m[4].trim();
+        }
+        if (!bId || !ch || !vs) return;
+        if (!data[bId]) data[bId] = {};
+        if (!data[bId][ch]) data[bId][ch] = [];
+        data[bId][ch].push({ verse: vs, text: body });
+      });
+      return data;
+    }
+
+    async function loadCurrentChapter() {
+      const bookId = Number(document.getElementById('book-select').value);
+      const chapter = Number(document.getElementById('chapter-select').value);
+      state.currentBookId = bookId;
+      state.currentChapter = chapter;
+      saveState();
+
+      const container = document.getElementById('bible-content');
+      container.innerHTML = '<p class="text-sm text-zinc-400">본문을 불러오는 중...</p>';
+
+      try {
+        const data = await loadVersionTextFile(state.bibleVersion);
+        const verses = (data[bookId] && data[bookId][chapter]) || [];
+        if (!verses.length) {
+          container.innerHTML = '<p class="text-sm text-amber-300">해당 장의 본문을 찾지 못했습니다. <code>bible/</code> 폴더의 파일명을 확인해 주세요.</p>';
+          return;
+        }
+        container.innerHTML = verses.map(v =>
+          `<p class="flex gap-2.5"><span class="text-sky-400 font-bold text-xs pt-1 w-6 shrink-0 text-right">${v.verse}</span><span>${escapeHtml(v.text)}</span></p>`
+        ).join('');
+      } catch (e) {
+        container.innerHTML = `<p class="text-sm text-red-300">성경 파일을 불러오지 못했습니다. (<code>./bible/${state.bibleVersion.toLowerCase()}.txt</code> 확인)</p>`;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function openCommentary() {
+      const book = BIBLE_BOOKS.find(b => b.id === state.currentBookId);
+      if (!book) return;
+      const panel = document.getElementById('commentary-panel');
+      const title = document.getElementById('commentary-title');
+      const body = document.getElementById('commentary-body');
+      panel.classList.remove('hidden');
+      title.textContent = `📚 ${book.name} 주석 (구글 드라이브 연동)`;
+      body.innerHTML = '<p class="text-zinc-400">구글 드라이브에서 주석을 불러오는 중입니다... (1~3초 소요)</p>';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      const url = `${state.syncUrl || DEFAULT_SYNC_URL}?action=commentary&book=${encodeURIComponent(book.name)}&bookId=${book.id}`;
       try {
         const res = await fetch(url);
-        if (!res.ok) { localBibleCache[ver] = null; return null; }
-        const txt = await res.text();
-        localBibleCache[ver] = txt;
-        return txt;
-      } catch (_) { localBibleCache[ver] = null; return null; }
+        const json = await res.json();
+        if (json.status !== 'ok' || !json.items || !json.items.length) {
+          body.innerHTML = `<p class="text-amber-300">${book.name}에 해당하는 주석 파일을 드라이브 폴더에서 찾지 못했습니다.</p>`;
+          return;
+        }
+        body.innerHTML = json.items.map(item => `
+          <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+              <span class="font-bold text-sky-300 text-xs">${escapeHtml(item.name)}</span>
+              <span class="text-[11px] text-zinc-500">${escapeHtml(item.folder || '')}</span>
+            </div>
+            <div class="text-xs leading-relaxed text-zinc-200">${escapeHtml(item.text)}${item.truncated ? '\n\n... (용량이 커서 앞부분만 미리보기로 표시됩니다)' : ''}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        body.innerHTML = '<p class="text-red-300">주석을 불러오지 못했습니다. Apps Script가 새 버전으로 배포되었는지 확인해 주세요.</p>';
+      }
     }
 
-    async function fetchVerses(ver, bookId, chapter) {
-      const key = `${ver}-${bookId}-${chapter}`;
-      if (bibleChapterCache[key]) return bibleChapterCache[key];
+    function closeCommentary() {
+      document.getElementById('commentary-panel').classList.add('hidden');
+    }
 
-      // 1차: 저장소 bible/*.txt
-      const localTxt = await loadLocalBibleFile(ver);
-      if (localTxt) {
-        const parsed = parseLocalBibleTxt(localTxt, bookId, chapter);
-        if (parsed.length > 0) {
-          bibleChapterCache[key] = { verses: parsed, source: `로컬 bible/${ver.toLowerCase()}.txt` };
-          return bibleChapterCache[key];
-        }
-      }
-
-      // 2차: 웹 API 폴백
-      const apiVer = ver === 'KRV' ? 'KRV' : 'KLB';
+    async function syncFromSheet(manual = false) {
+      const statusEl = document.getElementById('sync-status');
+      const url = state.syncUrl || DEFAULT_SYNC_URL;
+      statusEl.textContent = '구글 시트 동기화 중...';
       try {
-        const res = await fetch(`https://bolls.life/get-text/${apiVer}/${bookId}/${chapter}/`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const out = { verses: data.map(v => ({ verse: v.verse, text: stripHtmlTags(v.text) })), source: `웹 API (${apiVer})` };
-            bibleChapterCache[key] = out;
-            return out;
-          }
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          state.completed = data.completed || {};
+          state.partialChapters = data.partialChapters || {};
+          saveState();
+          renderProgress();
+          statusEl.textContent = '동기화 완료 · 자동 연결됨';
+          if (manual) showToast('스프레드시트 기록을 불러왔습니다.');
+        } else {
+          throw new Error(data.message || '응답 오류');
         }
-      } catch (_) {}
-
-      const res2 = await fetch(`https://api.getbible.net/v2/korean/${bookId}/${chapter}.json`);
-      if (!res2.ok) throw new Error('본문 로드 실패');
-      const d2 = await res2.json();
-      const out2 = { verses: d2.verses.map(v => ({ verse: v.verse, text: stripHtmlTags(v.text) })), source: '웹 API (백업)' };
-      bibleChapterCache[key] = out2;
-      return out2;
-    }
-
-    async function loadLocalCommentaryForBook(bookId) {
-      const key = `book-${bookId}`;
-      if (commentaryCache[key] !== undefined) return commentaryCache[key];
-      const bookName = ALL_BOOKS_66[bookId - 1]?.[0] || '';
-      const prefix2 = String(bookId).padStart(2, '0');
-
-      // 1차: Apps Script 연동 URL이 있으면 구글 드라이브 주석 폴더에서 직접 읽기
-      if (state.syncUrl) {
-        try {
-          const url = `${state.syncUrl}?action=commentary&book=${encodeURIComponent(bookName)}&bookId=${prefix2}`;
-          const res = await fetch(url);
-          const data = await res.json();
-          if (data && data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
-            const driveItems = data.items.map(it => ({
-              path: `${it.folder} / ${it.name}`,
-              text: String(it.text || '').trim() + (it.truncated ? '\n\n... (이하 생략: 대용량 파일)' : '')
-            }));
-            commentaryCache[key] = driveItems;
-            return driveItems;
-          }
-        } catch (_) {}
-      }
-
-      // 2차 폴백: 깃허브 저장소 commentary/ 폴더
-      const candidates = [
-        `./commentary/grand/${bookName}복음.txt`,
-        `./commentary/grand/${bookName}.txt`,
-        `./commentary/matthew-henry/M ${prefix2} ${bookName}.txt`
-      ];
-      const results = [];
-      for (const path of candidates) {
-        try {
-          const r = await fetch(path);
-          if (r.ok) {
-            const txt = await r.text();
-            results.push({ path, text: txt.trim() });
-          }
-        } catch (_) {}
-      }
-      commentaryCache[key] = results;
-      return results;
-    }
-
-    async function loadBibleChapter(bookId, chapter) {
-      currentBibleBookId = bookId; currentBibleChapter = chapter; clearVerseSelection();
-      const [bookName] = ALL_BOOKS_66[bookId - 1];
-      document.getElementById('bible-book-select').value = String(bookId);
-      populateBibleChapterOptions(bookId);
-      document.getElementById('bible-chapter-select').value = String(chapter);
-      document.getElementById('bible-reader-title').textContent = `${bookName} ${chapter}장`;
-      updateBibleVersionUI(); renderBibleTodayPills();
-
-      const isRead = !!state.readChapters[`${bookId}-${chapter}`];
-      const markBtn = document.getElementById('btn-mark-ch-read');
-      markBtn.textContent = isRead ? '✓ 읽음 완료' : '읽음 체크';
-      markBtn.className = isRead ? 'px-3 py-1.5 rounded-full bg-ios-blue text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-ios-fillLight text-xs font-semibold text-ios-secondary';
-
-      const container = document.getElementById('bible-verses-container');
-      container.style.fontSize = `${state.bibleFontSize || 17}px`;
-      container.innerHTML = `<div class="py-16 text-center text-sm text-ios-secondary">📖 ${bookName} ${chapter}장 불러오는 중...</div>`;
-
-      // 주석 로드 (로컬 commentary/ 우선)
-      const cBox = document.getElementById('bible-chapter-commentary');
-      cBox.classList.add('hidden');
-      loadLocalCommentaryForBook(bookId).then(list => {
-        if (list && list.length > 0) {
-          document.getElementById('bible-commentary-source').textContent = `📖 로컬 주석 (${list[0].path.split('/').pop()})`;
-          document.getElementById('bible-chapter-commentary-text').textContent = list[0].text.slice(0, 420);
-          cBox.classList.remove('hidden');
-        }
-      });
-
-      try {
-        const { verses, source } = await fetchVerses(state.bibleVersion, bookId, chapter);
-        document.getElementById('bible-version-caption').textContent = source;
-        container.innerHTML = verses.map(v => {
-          const k = getVerseKey(bookId, chapter, v.verse);
-          const hl = state.highlights[k] ? `hl-${state.highlights[k]}` : '';
-          const bm = state.bookmarks[k] ? '<span class="text-ios-orange mr-1">🔖</span>' : '';
-          const safe = v.text.replace(/'/g, "\\'");
-          return `<p onclick="selectVerse(${bookId},${chapter},${v.verse},'${safe}')" class="leading-[1.85] break-keep text-ios-label cursor-pointer rounded-lg px-1 py-0.5 hover:bg-ios-fillLight/40 ${hl}"><span class="inline-block min-w-[1.5rem] text-[12px] font-bold text-ios-blue/90 mr-1 select-none">${v.verse}</span>${bm}${v.text}</p>`;
-        }).join('');
       } catch (_) {
-        container.innerHTML = `<div class="py-14 text-center space-y-3"><p class="text-sm font-bold text-ios-red">본문을 불러오지 못했습니다</p><button onclick="loadBibleChapter(${bookId},${chapter})" class="px-5 py-2 rounded-full bg-ios-blue text-white text-xs font-bold">다시 불러오기</button></div>`;
+        statusEl.textContent = '동기화 실패 (배포/권한 확인)';
+        if (manual) showToast('동기화 실패: Apps Script 배포 상태를 확인하세요.');
       }
     }
 
-    async function openCommentaryModal() {
-      const bId = selectedVerse ? selectedVerse.bookId : currentBibleBookId;
-      const bookName = ALL_BOOKS_66[bId - 1]?.[0] || '';
-      document.getElementById('commentary-modal-title').textContent = `${bookName} 주석`;
-      const body = document.getElementById('commentary-modal-body');
-      body.innerHTML = `<div class="py-8 text-center text-ios-secondary">주석 불러오는 중...</div>`;
-      document.getElementById('commentary-modal').classList.remove('hidden');
-      const list = await loadLocalCommentaryForBook(bId);
-      if (!list || list.length === 0) {
-        body.innerHTML = `<div class="ios-card p-4 text-ios-secondary">저장소 <code>commentary/</code> 폴더에 ${bookName} 관련 주석 파일이 아직 없습니다.</div>`;
-        return;
-      }
-      body.innerHTML = list.map(item => `<div class="ios-card p-4 space-y-2"><p class="text-[11px] font-bold text-ios-blue">${item.path}</p><pre class="whitespace-pre-wrap font-sans text-xs leading-relaxed">${item.text.slice(0, 6000)}</pre></div>`).join('');
-    }
-    function closeCommentaryModal() { document.getElementById('commentary-modal').classList.add('hidden'); }
-
-    function markCurrentChapterReadInChart() {
-      toggleChartChapter(currentBibleBookId, currentBibleChapter);
-      const isRead = !!state.readChapters[`${currentBibleBookId}-${currentBibleChapter}`];
-      const markBtn = document.getElementById('btn-mark-ch-read');
-      markBtn.textContent = isRead ? '✓ 읽음 완료' : '읽음 체크';
-      markBtn.className = isRead ? 'px-3 py-1.5 rounded-full bg-ios-blue text-white text-xs font-bold' : 'px-3 py-1.5 rounded-full bg-ios-fillLight text-xs font-semibold text-ios-secondary';
+    function openSettingsModal() {
+      document.getElementById('input-sync-url').value = state.syncUrl || DEFAULT_SYNC_URL;
+      document.getElementById('settings-modal').classList.remove('hidden');
     }
 
-    function selectVerse(b, c, v, text) { selectedVerse = { bookId: b, chapter: c, verse: v, text }; document.getElementById('verse-action-title').textContent = `${ALL_BOOKS_66[b-1][0]} ${c}:${v} 선택됨`; document.getElementById('verse-action-bar').classList.remove('hidden'); }
-    function clearVerseSelection() { selectedVerse = null; document.getElementById('verse-action-bar').classList.add('hidden'); }
-    function applyHighlight(color) { if (!selectedVerse) return; const k = getVerseKey(selectedVerse.bookId, selectedVerse.chapter, selectedVerse.verse); if (color) state.highlights[k] = color; else delete state.highlights[k]; saveState(); playChime(); loadBibleChapter(selectedVerse.bookId, selectedVerse.chapter); }
-    function toggleBookmarkSelected() { if (!selectedVerse) return; const k = getVerseKey(selectedVerse.bookId, selectedVerse.chapter, selectedVerse.verse); if (state.bookmarks[k]) { delete state.bookmarks[k]; showToast('북마크 해제'); } else { state.bookmarks[k] = { ...selectedVerse }; showToast('북마크 저장'); } saveState(); loadBibleChapter(selectedVerse.bookId, selectedVerse.chapter); }
-    function copySelectedVerse() { if (!selectedVerse) return; const ta = document.createElement('textarea'); ta.value = `${ALL_BOOKS_66[selectedVerse.bookId-1][0]} ${selectedVerse.chapter}:${selectedVerse.verse} ${selectedVerse.text}`; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('복사되었습니다'); }
-
-    let ttsSpeaking = false;
-    function toggleAudioBible() {
-      const btn = document.getElementById('btn-tts-toggle');
-      if (!('speechSynthesis' in window)) return;
-      if (ttsSpeaking) { speechSynthesis.cancel(); ttsSpeaking = false; btn.textContent = '🔊 듣기'; return; }
-      const txt = document.getElementById('bible-verses-container').innerText.trim();
-      if (!txt) return;
-      const u = new SpeechSynthesisUtterance(txt); u.lang = 'ko-KR';
-      u.onend = () => { ttsSpeaking = false; btn.textContent = '🔊 듣기'; };
-      ttsSpeaking = true; btn.textContent = '⏹ 정지'; speechSynthesis.speak(u);
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
     }
 
-    function openBibleSearchModal() { document.getElementById('bible-search-modal').classList.remove('hidden'); setTimeout(() => document.getElementById('bible-search-input').focus(), 100); }
-    function closeBibleSearchModal() { document.getElementById('bible-search-modal').classList.add('hidden'); }
-    async function runBibleSearch() {
-      const q = document.getElementById('bible-search-input').value.trim(); const box = document.getElementById('bible-search-results'); if (!q) return;
-      const m = q.match(/^([가-힣]+)\s*(\d+)/);
-      if (m) {
-        const bId = BIBLE_ABBR_TO_ID[m[1]] || BOOK_NAME_TO_ID[m[1]];
-        if (bId) { closeBibleSearchModal(); switchTab('bible'); loadBibleChapter(bId, Math.max(1, Math.min(ALL_BOOKS_66[bId-1][1], Number(m[2])))); return; }
-      }
-      box.innerHTML = `<div class="py-6 text-center text-xs">검색 중...</div>`;
-      try {
-        const res = await fetch(`https://bolls.life/v2/find/KRV?search=${encodeURIComponent(q)}&match_case=false`);
-        const d = await res.json(); const list = Array.isArray(d) ? d : (d.results || []);
-        box.innerHTML = list.slice(0, 30).map(it => `<button onclick="closeBibleSearchModal();switchTab('bible');loadBibleChapter(${it.book},${it.chapter})" class="w-full text-left ios-card p-3 space-y-1"><p class="text-xs font-bold text-ios-blue">${ALL_BOOKS_66[it.book-1]?.[0]||''} ${it.chapter}:${it.verse}</p><p class="text-xs text-ios-label line-clamp-2">${stripHtmlTags(it.text)}</p></button>`).join('') || '<p class="text-center py-6 text-xs">결과 없음</p>';
-      } catch (_) { box.innerHTML = '<p class="text-center py-6 text-xs">검색 오류</p>'; }
+    function saveSettingsModal() {
+      const val = document.getElementById('input-sync-url').value.trim();
+      state.syncUrl = val || DEFAULT_SYNC_URL;
+      saveState();
+      closeSettingsModal();
+      syncFromSheet(true);
     }
 
-    function openBookmarksModal() {
-      const items = Object.values(state.bookmarks || {});
-      document.getElementById('bookmarks-list').innerHTML = items.length ? items.map(b => `<div class="ios-card p-3.5 space-y-1.5"><div class="flex justify-between"><button onclick="closeBookmarksModal();switchTab('bible');loadBibleChapter(${b.bookId},${b.chapter})" class="text-xs font-bold text-ios-orange">🔖 ${ALL_BOOKS_66[b.bookId-1][0]} ${b.chapter}:${b.verse}</button><button onclick="delete state.bookmarks['${getVerseKey(b.bookId,b.chapter,b.verse)}'];saveState();openBookmarksModal();" class="text-[10px] text-ios-tertiary">삭제</button></div><p class="text-xs text-ios-label">${b.text}</p></div>`).join('') : '<div class="py-12 text-center text-xs text-ios-secondary">저장된 북마크가 없습니다.</div>';
-      document.getElementById('bookmarks-modal').classList.remove('hidden');
-    }
-    function closeBookmarksModal() { document.getElementById('bookmarks-modal').classList.add('hidden'); }
-
-    function openBibleChartModal() { renderBibleChartModal(); document.getElementById('bible-chart-modal').classList.remove('hidden'); }
-    function closeBibleChartModal() { document.getElementById('bible-chart-modal').classList.add('hidden'); }
-    function switchBibleChartTab(t) { activeBibleChartTab = t; document.getElementById('chart-tab-ot').className = t==='OT'?'py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm':'py-1.5 rounded-lg text-xs font-medium text-ios-secondary'; document.getElementById('chart-tab-nt').className = t==='NT'?'py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm':'py-1.5 rounded-lg text-xs font-medium text-ios-secondary'; renderBibleChartModal(); }
-    function toggleChartChapter(b, c) { const k = `${b}-${c}`; if (state.readChapters[k]) delete state.readChapters[k]; else state.readChapters[k] = true; saveState(); playChime(); renderBibleChartModal(); }
-    function toggleChartBookAll(b, max) { let cnt = 0; for (let c=1;c<=max;c++) if (state.readChapters[`${b}-${c}`]) cnt++; const mark = cnt < max; for (let c=1;c<=max;c++) { if (mark) state.readChapters[`${b}-${c}`] = true; else delete state.readChapters[`${b}-${c}`]; } saveState(); playChime(); renderBibleChartModal(); }
-    function renderBibleChartModal() {
-      let ot = 0, nt = 0;
-      for (let i=0;i<66;i++) for (let c=1;c<=ALL_BOOKS_66[i][1];c++) if (state.readChapters[`${i+1}-${c}`]) { if (i<39) ot++; else nt++; }
-      const tot = ot + nt, pct = ((tot/1189)*100).toFixed(1);
-      document.getElementById('bible-chart-summary').textContent = `총 ${tot} / 1,189장 (${pct}%) · 구약 ${ot}/929 · 신약 ${nt}/260`;
-      document.getElementById('bible-chart-progress-bar').style.width = `${pct}%`;
-      const start = activeBibleChartTab === 'OT' ? 0 : 39, end = activeBibleChartTab === 'OT' ? 39 : 66;
-      let html = '';
-      for (let i=start;i<end;i++) {
-        const b = i + 1, [name, max] = ALL_BOOKS_66[i]; let cnt = 0, pills = '';
-        for (let c=1;c<=max;c++) { const on = !!state.readChapters[`${b}-${c}`]; if (on) cnt++; pills += `<button onclick="toggleChartChapter(${b},${c})" class="h-8 rounded-lg text-[11px] font-bold ${on?'bg-ios-blue text-white':'bg-ios-fillLight text-ios-secondary'}">${c}</button>`; }
-        html += `<div class="bg-ios-card rounded-2xl p-3.5 border border-ios-separator space-y-2.5"><div class="flex justify-between"><span class="text-sm font-bold">${name} <span class="text-[11px] text-ios-tertiary">${cnt}/${max}장</span></span><button onclick="toggleChartBookAll(${b},${max})" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-ios-blue/15 text-ios-blue">${cnt===max?'전체해제':'전체체크'}</button></div><div class="grid grid-cols-7 sm:grid-cols-10 gap-1.5">${pills}</div></div>`;
-      }
-      document.getElementById('bible-chart-list').innerHTML = html;
+    function resetAllLocalData() {
+      state = {
+        completed: {}, partialChapters: {}, highlights: {}, bookmarks: {}, readChapters: {},
+        theme: state.theme, bibleFontSize: 17, bibleVersion: 'KRV',
+        syncUrl: state.syncUrl || DEFAULT_SYNC_URL, currentBookId: 1, currentChapter: 1
+      };
+      saveState();
+      closeSettingsModal();
+      renderAll();
+      showToast('초기화 완료');
+      syncFromSheet(false);
     }
 
-    function initScheduleMonthSelect() {
-      const ms = [...new Set(SCHEDULE.map(x => x.dateStr.slice(0, 7)))];
-      document.getElementById('sched-month-select').innerHTML = `<option value="all">전체 월 (2026-12 ~ 2027-11)</option>` + ms.map(m => `<option value="${m}">${m}</option>`).join('');
+    function renderAll() {
+      initSelectors();
+      renderProgress();
+      loadCurrentChapter();
     }
-    function setScheduleFilter(f) { scheduleFilter = f; ['all','missed','done'].forEach(k => document.getElementById(`sched-filter-${k}`).className = k===f?'py-1.5 rounded-lg text-xs font-semibold bg-ios-segActive text-ios-label shadow-sm':'py-1.5 rounded-lg text-xs font-medium text-ios-secondary'); renderScheduleTab(); }
-    function renderScheduleTab() {
-      const m = document.getElementById('sched-month-select').value;
-      const list = SCHEDULE.filter(x => (m==='all'||x.dateStr.startsWith(m)) && (scheduleFilter==='all' || (scheduleFilter==='done' ? (state.completed[x.dateStr]?.ot && state.completed[x.dateStr]?.nt) : !(state.completed[x.dateStr]?.ot && state.completed[x.dateStr]?.nt))));
-      document.getElementById('schedule-list').innerHTML = list.map(item => {
-        const idx = SCHEDULE.indexOf(item), st = state.completed[item.dateStr] || {}, done = st.ot && st.nt;
-        return `<div onclick="activeQuestIndex=${idx};switchTab('home');renderHomeTab();" class="ios-card p-3.5 flex items-center justify-between gap-2 cursor-pointer"><div class="min-w-0"><p class="text-xs font-bold ${done?'text-ios-green':'text-ios-label'}">${done?'✅ ':''}${item.dateStr} (${item.dayName}) · ${item.round}</p><p class="text-[11px] text-ios-secondary truncate mt-0.5">${item.otText} / ${item.ntText}</p></div><div class="flex gap-1 shrink-0"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${st.ot?'bg-ios-orange text-white':'bg-ios-fillLight text-ios-tertiary'}">구</span><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${st.nt?'bg-ios-green text-white':'bg-ios-fillLight text-ios-tertiary'}">신</span></div></div>`;
-      }).join('');
-    }
-
-    function openSettingsModal() { document.getElementById('settings-sync-url').value = state.syncUrl || ''; document.getElementById('settings-modal').classList.remove('hidden'); }
-    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
-    function saveSettings() { state.syncUrl = document.getElementById('settings-sync-url').value.trim(); saveState(); closeSettingsModal(); showToast('저장 완료'); if (state.syncUrl) pullFromGoogleSheet(true); }
-    function resetAllLocalData() { state = { completed:{}, partialChapters:{}, highlights:{}, bookmarks:{}, readChapters:{}, theme:state.theme, bibleFontSize:17, bibleVersion:'KRV', syncUrl:state.syncUrl }; saveState(); closeSettingsModal(); showToast('초기화 완료'); renderAll(); }
-
-    function switchTab(tab) {
-      ['home','bible','schedule'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t!==tab);
-        document.getElementById(`nav-${t}`).className = t===tab ? 'flex flex-col items-center justify-center gap-0.5 text-ios-blue' : 'flex flex-col items-center justify-center gap-0.5 text-ios-secondary';
-      });
-      if (tab === 'bible' && !document.getElementById('bible-verses-container').innerHTML.trim()) loadBibleChapter(currentBibleBookId, currentBibleChapter);
-      else if (tab === 'schedule') renderScheduleTab();
-    }
-
-    function renderAll() { renderHomeTab(); renderScheduleTab(); }
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadState(); applyTheme(); selectDefaultQuest(); initBibleReaderUI(); initScheduleMonthSelect(); renderAll();
-      if (state.syncUrl) pullFromGoogleSheet(false);
+      loadState();
+      renderAll();
+      syncFromSheet(false);
     });
   </script>
 </body>
