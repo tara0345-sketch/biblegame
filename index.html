@@ -16,15 +16,16 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen antialiased selection:bg-blue-500/30">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen antialiased selection:bg-blue-500/30 pb-24">
+
   <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-30 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="./icon.png" alt="BibleLog" class="w-8 h-8 rounded-xl border border-white/10 shrink-0" onerror="this.style.display='none'" />
         <div class="min-w-0">
           <h1 class="text-base font-extrabold tracking-tight truncate">Bible<span class="text-sky-400">Log</span></h1>
-          <p id="sync-status" class="text-[11px] text-zinc-400 truncate">자동 동기화 준비 중...</p>
+          <p id="header-sub" class="text-[11px] text-zinc-400 truncate">전체 0.0% 완료 (구약 0 · 신약 0)</p>
         </div>
       </div>
 
@@ -39,65 +40,190 @@
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-5 space-y-5 pb-24">
-    <!-- 전체 진도 요약 카드 -->
-    <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4">
-      <div class="flex items-end justify-between gap-4">
+  <main class="max-w-lg mx-auto px-4 py-4 space-y-4">
+
+    <!-- ==================== 탭 1: 오늘의 말씀 ==================== -->
+    <div id="tab-home" class="space-y-4">
+      <!-- 전체 2독 진도율 카드 -->
+      <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-lg">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-zinc-400">전체 2독 진도율</p>
+            <p id="progress-percent" class="text-4xl font-extrabold tracking-tight text-white mt-1">0.0%</p>
+          </div>
+          <div class="text-right space-y-1.5">
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+              🔥 <span id="streak-days">0</span>일째
+            </span>
+            <p id="sync-status" class="text-[11px] text-zinc-400">동기화 대기</p>
+          </div>
+        </div>
+
+        <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 pt-1">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-400 font-medium">구약 완료</span>
+              <span class="text-zinc-200 font-bold"><span id="ot-done-count">0</span> / 344</span>
+            </div>
+            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div id="ot-bar" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-400 font-medium">신약 완료</span>
+              <span class="text-zinc-200 font-bold"><span id="nt-done-count">0</span> / 344</span>
+            </div>
+            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div id="nt-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오늘의 날짜 & 읽기 카드 -->
+      <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-lg">
+        <!-- 날짜 네비게이션 -->
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="shiftSelectedDate(-1)" class="w-10 h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/60 flex items-center justify-center text-zinc-200 transition active:scale-95" aria-label="이전 날짜">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="text-center">
+            <p id="selected-round-label" class="text-xs font-bold text-sky-400">1독 · Day 1</p>
+            <h2 id="selected-date-label" class="text-xl font-extrabold tracking-tight text-white mt-0.5">2026-12-31 (목)</h2>
+          </div>
+          <button onclick="shiftSelectedDate(1)" class="w-10 h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/60 flex items-center justify-center text-zinc-200 transition active:scale-95" aria-label="다음 날짜">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <!-- 구약 (OT) 박스 -->
+        <div class="rounded-2xl bg-zinc-950/70 border border-zinc-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <p class="text-[11px] font-bold text-amber-400">구약 (OT)</p>
+              <p id="today-ot-title" class="text-lg font-extrabold text-white mt-0.5">-</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openReaderFromToday('ot')" class="px-3.5 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition active:scale-95">
+                📖 읽기
+              </button>
+              <button id="btn-ot-done" onclick="toggleDone('ot')" class="px-3.5 py-2 rounded-xl border text-xs font-bold transition active:scale-95">
+                구약 완료
+              </button>
+            </div>
+          </div>
+          <div id="today-ot-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 신약 (NT) 박스 -->
+        <div class="rounded-2xl bg-zinc-950/70 border border-zinc-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <p class="text-[11px] font-bold text-emerald-400">신약 (NT)</p>
+              <p id="today-nt-title" class="text-lg font-extrabold text-white mt-0.5">-</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openReaderFromToday('nt')" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition active:scale-95">
+                📖 읽기
+              </button>
+              <button id="btn-nt-done" onclick="toggleDone('nt')" class="px-3.5 py-2 rounded-xl border text-xs font-bold transition active:scale-95">
+                신약 완료
+              </button>
+            </div>
+          </div>
+          <div id="today-nt-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </section>
+
+      <!-- 밀린 말씀 배너 -->
+      <section id="missed-banner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/40 px-4 py-3.5 flex items-center justify-between gap-3">
         <div>
-          <p class="text-xs font-medium text-zinc-400">2026–2027 성경 1년 2독 진도율</p>
-          <p id="progress-percent" class="text-3xl font-extrabold tracking-tight text-white mt-0.5">0.0%</p>
+          <p class="text-sm font-bold text-amber-300">밀린 말씀이 있습니다</p>
+          <p id="missed-banner-desc" class="text-xs text-amber-100/75 mt-0.5">어제까지 미완료 0일이 남아 있습니다.</p>
         </div>
-        <div class="text-right text-xs text-zinc-400 space-y-0.5">
-          <p>구약 <strong id="ot-done-count" class="text-amber-300">0</strong> / 344일</p>
-          <p>신약 <strong id="nt-done-count" class="text-emerald-300">0</strong> / 344일</p>
-        </div>
-      </div>
-      <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
-        <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
-      </div>
-    </section>
+        <button onclick="jumpToFirstMissed()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold shrink-0 transition active:scale-95">
+          이동
+        </button>
+      </section>
+    </div>
 
-    <!-- 성경 리더 & 주석 카드 -->
-    <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <select id="book-select" onchange="onBookChange()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
-          <select id="chapter-select" onchange="loadCurrentChapter()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
+    <!-- ==================== 탭 2: 성경 리더 ==================== -->
+    <div id="tab-reader" class="hidden space-y-4">
+      <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="book-select" onchange="onBookChange()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
+            <select id="chapter-select" onchange="loadCurrentChapter()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none focus:border-sky-500"></select>
+          </div>
+          <div class="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+            <button onclick="setBibleVersion('KRV')" id="ver-KRV" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">개역</button>
+            <button onclick="setBibleVersion('HYUNDAE')" id="ver-HYUNDAE" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">현대어</button>
+            <button onclick="setBibleVersion('EASY')" id="ver-EASY" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">쉬운</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
-          <button onclick="setBibleVersion('KRV')" id="ver-KRV" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">개역</button>
-          <button onclick="setBibleVersion('HYUNDAE')" id="ver-HYUNDAE" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">현대어</button>
-          <button onclick="setBibleVersion('EASY')" id="ver-EASY" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">쉬운</button>
-        </div>
-      </div>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <div class="flex items-center gap-1.5">
-          <button onclick="changeFontSize(-1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A-</button>
-          <button onclick="changeFontSize(1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A+</button>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeFontSize(-1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A-</button>
+            <button onclick="changeFontSize(1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">A+</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="prevChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">◀ 이전장</button>
+            <button onclick="nextChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">다음장 ▶</button>
+            <button onclick="openCommentary()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition active:scale-95">📚 주석</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="prevChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">◀ 이전장</button>
-          <button onclick="nextChapter()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold">다음장 ▶</button>
-          <button onclick="openCommentary()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition active:scale-95">📚 주석 보기</button>
+
+        <!-- 본문 영역 -->
+        <article id="bible-content" class="pt-3 border-t border-zinc-800 space-y-2.5 leading-relaxed text-zinc-100" style="font-size: 17px;">
+          <p class="text-sm text-zinc-400">성경 본문을 불러오는 중입니다...</p>
+        </article>
+      </section>
+
+      <!-- 구글 드라이브 주석 뷰어 -->
+      <section id="commentary-panel" class="hidden rounded-3xl bg-zinc-900 border border-sky-500/30 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="commentary-title" class="text-sm font-bold text-sky-300">📚 주석</h2>
+          <button onclick="closeCommentary()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">닫기</button>
         </div>
-      </div>
+        <div id="commentary-body" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1 text-sm leading-relaxed text-zinc-200 whitespace-pre-wrap"></div>
+      </section>
+    </div>
 
-      <!-- 본문 영역 -->
-      <article id="bible-content" class="pt-3 border-t border-zinc-800 space-y-2.5 leading-relaxed text-zinc-100" style="font-size: 17px;">
-        <p class="text-sm text-zinc-400">성경 본문을 불러오는 중입니다...</p>
-      </article>
-    </section>
-
-    <!-- 구글 드라이브 주석 뷰어 영역 -->
-    <section id="commentary-panel" class="hidden rounded-3xl bg-zinc-900 border border-sky-500/30 p-5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 id="commentary-title" class="text-sm font-bold text-sky-300">📚 주석</h2>
-        <button onclick="closeCommentary()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">닫기</button>
-      </div>
-      <div id="commentary-body" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1 text-sm leading-relaxed text-zinc-200 whitespace-pre-wrap"></div>
-    </section>
+    <!-- ==================== 탭 3: 진도표 ==================== -->
+    <div id="tab-schedule" class="hidden space-y-4">
+      <section class="rounded-3xl bg-zinc-900 border border-zinc-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white">월별 진도표</h2>
+          <select id="schedule-month-select" onchange="renderScheduleList()" class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-white outline-none focus:border-sky-500"></select>
+        </div>
+        <div id="schedule-list" class="space-y-2 max-h-[65vh] overflow-y-auto pr-1"></div>
+      </section>
+    </div>
   </main>
+
+  <!-- 하단 고정 네비게이션 바 -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center gap-1 text-sky-400 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>
+        <span class="text-[11px] font-bold">오늘의 말씀</span>
+      </button>
+      <button onclick="switchTab('reader')" id="nav-reader" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.3 8.2 4.8 5.5 5.2L3 5.6v12.8l2.5-.4c2.7-.4 5 .1 6.5 1.3m0-12.8c1.5-1.2 3.8-1.7 6.5-1.3l2.5.4v12.8l-2.5-.4c-2.7-.4-5 .1-6.5 1.3m0-12.8v12.8"/></svg>
+        <span class="text-[11px] font-bold">성경 리더</span>
+      </button>
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 2v4M16 2v4M3 10h18"/></svg>
+        <span class="text-[11px] font-bold">진도표</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- 설정 모달 -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -118,11 +244,15 @@
   </div>
 
   <!-- 토스트 메시지 -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white shadow-xl"></div>
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white shadow-xl whitespace-nowrap"></div>
 
   <script>
     const STORAGE_KEY = 'biblelog_2read_v1';
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbz2yl8rhVxhEJoIgZY_1kkfJvmrb-nrSsFODMh-tsf7KxwQUfO-YaJh-gCRrardtXEXeQ/exec';
+
+    const START_DATE_STR = '2026-12-12';
+    const TOTAL_DAYS = 344;
+    const DOW_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
     const BIBLE_BOOKS = [
       { id: 1, name: '창세기', short: '창', chapters: 50 }, { id: 2, name: '출애굽기', short: '출', chapters: 40 },
@@ -160,10 +290,81 @@
       { id: 65, name: '유다서', short: '유', chapters: 1 }, { id: 66, name: '요한계시록', short: '계', chapters: 22 }
     ];
 
+    // 2026-12-12 ~ 2027-11-20 (344일) 구약·신약 2독 자동 편성표 생성
+    function buildAllChapters(startId, endId) {
+      const list = [];
+      for (let id = startId; id <= endId; id++) {
+        const b = BIBLE_BOOKS.find(x => x.id === id);
+        for (let c = 1; c <= b.chapters; c++) {
+          list.push({ bookId: b.id, bookName: b.name, short: b.short, chapter: c });
+        }
+      }
+      return list;
+    }
+
+    function formatRangeLabel(chapters) {
+      if (!chapters || !chapters.length) return '-';
+      const groups = [];
+      chapters.forEach(item => {
+        const last = groups[groups.length - 1];
+        if (last && last.bookId === item.bookId) last.end = item.chapter;
+        else groups.push({ bookId: item.bookId, bookName: item.bookName, start: item.chapter, end: item.chapter });
+      });
+      return groups.map(g => g.start === g.end ? `${g.bookName} ${g.start}장` : `${g.bookName} ${g.start}~${g.end}장`).join(', ');
+    }
+
+    function buildSchedule() {
+      const otAll = buildAllChapters(1, 39);   // 929장
+      const ntAll = buildAllChapters(40, 66);  // 260장
+      const halfDays = TOTAL_DAYS / 2;         // 172일 × 2독 = 344일
+      const [sy, sm, sd] = START_DATE_STR.split('-').map(Number);
+      const schedule = [];
+      const map = {};
+
+      for (let i = 0; i < TOTAL_DAYS; i++) {
+        const d = new Date(sy, sm - 1, sd + i);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const round = i < halfDays ? 1 : 2;
+        const rIdx = i % halfDays;
+
+        const otStart = Math.floor((rIdx * otAll.length) / halfDays);
+        const otEnd = Math.floor(((rIdx + 1) * otAll.length) / halfDays);
+        const ntStart = Math.floor((rIdx * ntAll.length) / halfDays);
+        const ntEnd = Math.floor(((rIdx + 1) * ntAll.length) / halfDays);
+
+        const otChapters = otAll.slice(otStart, Math.max(otStart + 1, otEnd));
+        const ntChapters = ntAll.slice(ntStart, Math.max(ntStart + 1, ntEnd));
+
+        const entry = {
+          index: i,
+          dayNum: i + 1,
+          round,
+          dateStr,
+          dow: DOW_NAMES[d.getDay()],
+          otChapters,
+          ntChapters,
+          otText: formatRangeLabel(otChapters),
+          ntText: formatRangeLabel(ntChapters)
+        };
+        schedule.push(entry);
+        map[dateStr] = entry;
+      }
+      return { list: schedule, map };
+    }
+
+    const SCHEDULE = buildSchedule();
+
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    let selectedDateStr = SCHEDULE.map[getTodayStr()] ? getTodayStr() : START_DATE_STR;
+    let activeTab = 'home';
+
     let state = {
-      completed: {}, partialChapters: {}, highlights: {}, bookmarks: {}, readChapters: {},
-      theme: 'dark', bibleFontSize: 17, bibleVersion: 'KRV', syncUrl: DEFAULT_SYNC_URL,
-      currentBookId: 1, currentChapter: 1
+      completed: {}, partialChapters: {}, bibleFontSize: 17, bibleVersion: 'KRV',
+      syncUrl: DEFAULT_SYNC_URL, currentBookId: 1, currentChapter: 1
     };
 
     const bibleCache = {};
@@ -176,10 +377,6 @@
         state = {
           completed: p.completed || {},
           partialChapters: p.partialChapters || {},
-          highlights: p.highlights || {},
-          bookmarks: p.bookmarks || {},
-          readChapters: p.readChapters || {},
-          theme: p.theme || 'dark',
           bibleFontSize: p.bibleFontSize || 17,
           bibleVersion: ['KRV', 'HYUNDAE', 'EASY'].includes(p.bibleVersion) ? p.bibleVersion : 'KRV',
           syncUrl: p.syncUrl || DEFAULT_SYNC_URL,
@@ -201,17 +398,220 @@
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
+    function switchTab(tab) {
+      activeTab = tab;
+      ['home', 'reader', 'schedule'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        nav.className = t === tab
+          ? 'flex flex-col items-center justify-center gap-1 text-sky-400 transition'
+          : 'flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 transition';
+      });
+      if (tab === 'reader') loadCurrentChapter();
+      if (tab === 'schedule') renderScheduleList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function renderProgress() {
       let ot = 0, nt = 0;
       Object.values(state.completed || {}).forEach(v => {
         if (v && v.ot) ot++;
         if (v && v.nt) nt++;
       });
-      const pct = Math.min(100, ((ot + nt) / (344 * 2)) * 100);
+      const pct = Math.min(100, ((ot + nt) / (TOTAL_DAYS * 2)) * 100);
       document.getElementById('ot-done-count').textContent = ot;
       document.getElementById('nt-done-count').textContent = nt;
       document.getElementById('progress-percent').textContent = pct.toFixed(1) + '%';
       document.getElementById('progress-bar').style.width = pct.toFixed(1) + '%';
+      document.getElementById('ot-bar').style.width = Math.min(100, (ot / TOTAL_DAYS) * 100).toFixed(1) + '%';
+      document.getElementById('nt-bar').style.width = Math.min(100, (nt / TOTAL_DAYS) * 100).toFixed(1) + '%';
+      document.getElementById('header-sub').textContent = `전체 ${pct.toFixed(1)}% 완료 (구약 ${ot} · 신약 ${nt})`;
+
+      // 연속 일수 계산
+      const today = getTodayStr();
+      let streak = 0;
+      const idx = SCHEDULE.map[today] ? SCHEDULE.map[today].index : -1;
+      for (let i = idx; i >= 0; i--) {
+        const ds = SCHEDULE.list[i].dateStr;
+        const st = state.completed[ds];
+        if (st && st.ot && st.nt) streak++;
+        else if (i < idx) break;
+      }
+      document.getElementById('streak-days').textContent = streak;
+
+      // 밀린 말씀 계산
+      let missedCount = 0;
+      for (let i = 0; i < SCHEDULE.list.length; i++) {
+        const ds = SCHEDULE.list[i].dateStr;
+        if (ds >= today) break;
+        const st = state.completed[ds];
+        if (!st || !st.ot || !st.nt) missedCount++;
+      }
+      const banner = document.getElementById('missed-banner');
+      if (missedCount > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('missed-banner-desc').textContent = `어제까지 미완료 ${missedCount}일이 남아 있습니다.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderTodayCard() {
+      const entry = SCHEDULE.map[selectedDateStr] || SCHEDULE.list[0];
+      selectedDateStr = entry.dateStr;
+      document.getElementById('selected-round-label').textContent = `${entry.round}독 · Day ${entry.dayNum}`;
+      document.getElementById('selected-date-label').textContent = `${entry.dateStr} (${entry.dow})`;
+      document.getElementById('today-ot-title').textContent = entry.otText;
+      document.getElementById('today-nt-title').textContent = entry.ntText;
+
+      const comp = state.completed[entry.dateStr] || { ot: false, nt: false };
+      const part = state.partialChapters[entry.dateStr] || { ot: [], nt: [] };
+
+      const btnOt = document.getElementById('btn-ot-done');
+      btnOt.textContent = comp.ot ? '✓ 구약 완료' : '구약 완료';
+      btnOt.className = comp.ot
+        ? 'px-3.5 py-2 rounded-xl bg-amber-500 text-zinc-950 border border-amber-400 text-xs font-extrabold transition active:scale-95'
+        : 'px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-bold transition active:scale-95';
+
+      const btnNt = document.getElementById('btn-nt-done');
+      btnNt.textContent = comp.nt ? '✓ 신약 완료' : '신약 완료';
+      btnNt.className = comp.nt
+        ? 'px-3.5 py-2 rounded-xl bg-emerald-500 text-zinc-950 border border-emerald-400 text-xs font-extrabold transition active:scale-95'
+        : 'px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-bold transition active:scale-95';
+
+      document.getElementById('today-ot-chips').innerHTML = entry.otChapters.map((c, idx) => {
+        const done = comp.ot || (part.ot && part.ot.includes(idx));
+        return `<button onclick="togglePartialChip('ot', ${idx}, ${c.bookId}, ${c.chapter})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${done ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-zinc-500'}">${c.short}${c.chapter}장</button>`;
+      }).join('');
+
+      document.getElementById('today-nt-chips').innerHTML = entry.ntChapters.map((c, idx) => {
+        const done = comp.nt || (part.nt && part.nt.includes(idx));
+        return `<button onclick="togglePartialChip('nt', ${idx}, ${c.bookId}, ${c.chapter})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${done ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:border-zinc-500'}">${c.short}${c.chapter}장</button>`;
+      }).join('');
+    }
+
+    function shiftSelectedDate(delta) {
+      const cur = SCHEDULE.map[selectedDateStr];
+      if (!cur) return;
+      const nextIdx = Math.max(0, Math.min(SCHEDULE.list.length - 1, cur.index + delta));
+      selectedDateStr = SCHEDULE.list[nextIdx].dateStr;
+      renderTodayCard();
+    }
+
+    function jumpToFirstMissed() {
+      const today = getTodayStr();
+      const missed = SCHEDULE.list.find(e => {
+        if (e.dateStr >= today) return false;
+        const st = state.completed[e.dateStr];
+        return !st || !st.ot || !st.nt;
+      });
+      if (missed) {
+        selectedDateStr = missed.dateStr;
+        renderTodayCard();
+        showToast(`${missed.dateStr} 미완료 말씀으로 이동했습니다.`);
+      }
+    }
+
+    function toggleDone(part) {
+      const cur = state.completed[selectedDateStr] || { ot: false, nt: false };
+      cur[part] = !cur[part];
+      state.completed[selectedDateStr] = cur;
+      if (cur[part] && state.partialChapters[selectedDateStr]) {
+        delete state.partialChapters[selectedDateStr][part];
+      }
+      saveState();
+      renderProgress();
+      renderTodayCard();
+      pushDateStatusToSheet(selectedDateStr);
+    }
+
+    function togglePartialChip(part, idx) {
+      const entry = SCHEDULE.map[selectedDateStr];
+      if (!entry) return;
+      const comp = state.completed[selectedDateStr] || { ot: false, nt: false };
+      if (comp[part]) return;
+      const pObj = state.partialChapters[selectedDateStr] || { ot: [], nt: [] };
+      const arr = new Set(pObj[part] || []);
+      if (arr.has(idx)) arr.delete(idx); else arr.add(idx);
+      pObj[part] = Array.from(arr).sort((a, b) => a - b);
+
+      const totalLen = part === 'ot' ? entry.otChapters.length : entry.ntChapters.length;
+      if (pObj[part].length >= totalLen) {
+        comp[part] = true;
+        state.completed[selectedDateStr] = comp;
+        delete pObj[part];
+      }
+      state.partialChapters[selectedDateStr] = pObj;
+      saveState();
+      renderProgress();
+      renderTodayCard();
+      pushDateStatusToSheet(selectedDateStr);
+    }
+
+    async function pushDateStatusToSheet(dateStr) {
+      const comp = state.completed[dateStr] || { ot: false, nt: false };
+      const part = state.partialChapters[dateStr] || {};
+      const url = state.syncUrl || DEFAULT_SYNC_URL;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ dateStr, otDone: !!comp.ot, ntDone: !!comp.nt, partial: part })
+        });
+      } catch (_) {}
+    }
+
+    function openReaderFromToday(part) {
+      const entry = SCHEDULE.map[selectedDateStr];
+      if (!entry) return;
+      const first = (part === 'ot' ? entry.otChapters[0] : entry.ntChapters[0]);
+      if (first) {
+        state.currentBookId = first.bookId;
+        state.currentChapter = first.chapter;
+        document.getElementById('book-select').value = first.bookId;
+        populateChapters(first.bookId, first.chapter);
+        saveState();
+      }
+      switchTab('reader');
+    }
+
+    function initScheduleMonths() {
+      const months = [...new Set(SCHEDULE.list.map(e => e.dateStr.slice(0, 7)))];
+      const sel = document.getElementById('schedule-month-select');
+      sel.innerHTML = months.map(ym => `<option value="${ym}">${ym.replace('-', '년 ')}월</option>`).join('');
+      const curYm = selectedDateStr.slice(0, 7);
+      sel.value = months.includes(curYm) ? curYm : months[0];
+    }
+
+    function renderScheduleList() {
+      const ym = document.getElementById('schedule-month-select').value;
+      const items = SCHEDULE.list.filter(e => e.dateStr.startsWith(ym));
+      const container = document.getElementById('schedule-list');
+      container.innerHTML = items.map(e => {
+        const st = state.completed[e.dateStr] || { ot: false, nt: false };
+        const allDone = st.ot && st.nt;
+        const isSelected = e.dateStr === selectedDateStr;
+        return `
+          <button onclick="selectDateFromSchedule('${e.dateStr}')" class="w-full text-left rounded-2xl p-3 border transition flex items-center justify-between gap-2 ${isSelected ? 'bg-sky-500/10 border-sky-500/50' : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-700'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold ${allDone ? 'text-emerald-400' : 'text-white'}">${e.dateStr} (${e.dow})</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">${e.round}독 · D${e.dayNum}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 truncate mt-0.5">${e.otText} / ${e.ntText}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold">
+              <span class="px-2 py-0.5 rounded-md ${st.ot ? 'bg-amber-500/20 text-amber-300' : 'bg-zinc-800 text-zinc-500'}">구</span>
+              <span class="px-2 py-0.5 rounded-md ${st.nt ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-500'}">신</span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function selectDateFromSchedule(dateStr) {
+      selectedDateStr = dateStr;
+      renderTodayCard();
+      switchTab('home');
     }
 
     function initSelectors() {
@@ -301,7 +701,6 @@
 
       const buffer = await res.arrayBuffer();
       let txt = new TextDecoder('utf-8').decode(buffer);
-      // UTF-8 디코딩 시 한글이 깨져 치환 문자()가 다수 나타나면 EUC-KR(CP949)로 재해석
       const brokenCount = (txt.match(/\uFFFD/g) || []).length;
       if (brokenCount > 5) {
         txt = new TextDecoder('euc-kr').decode(buffer);
@@ -419,7 +818,7 @@
     async function syncFromSheet(manual = false) {
       const statusEl = document.getElementById('sync-status');
       const url = state.syncUrl || DEFAULT_SYNC_URL;
-      statusEl.textContent = '구글 시트 동기화 중...';
+      statusEl.textContent = '동기화 중...';
       try {
         const res = await fetch(url);
         const data = await res.json();
@@ -428,13 +827,15 @@
           state.partialChapters = data.partialChapters || {};
           saveState();
           renderProgress();
-          statusEl.textContent = '동기화 완료 · 자동 연결됨';
+          renderTodayCard();
+          if (activeTab === 'schedule') renderScheduleList();
+          statusEl.textContent = '동기화 완료';
           if (manual) showToast('스프레드시트 기록을 불러왔습니다.');
         } else {
           throw new Error(data.message || '응답 오류');
         }
       } catch (_) {
-        statusEl.textContent = '동기화 실패 (배포/권한 확인)';
+        statusEl.textContent = '동기화 실패';
         if (manual) showToast('동기화 실패: Apps Script 배포 상태를 확인하세요.');
       }
     }
@@ -458,8 +859,7 @@
 
     function resetAllLocalData() {
       state = {
-        completed: {}, partialChapters: {}, highlights: {}, bookmarks: {}, readChapters: {},
-        theme: state.theme, bibleFontSize: 17, bibleVersion: 'KRV',
+        completed: {}, partialChapters: {}, bibleFontSize: 17, bibleVersion: 'KRV',
         syncUrl: state.syncUrl || DEFAULT_SYNC_URL, currentBookId: 1, currentChapter: 1
       };
       saveState();
@@ -471,8 +871,9 @@
 
     function renderAll() {
       initSelectors();
+      initScheduleMonths();
       renderProgress();
-      loadCurrentChapter();
+      renderTodayCard();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
