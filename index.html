@@ -296,10 +296,20 @@
     async function loadVersionTextFile(ver) {
       if (bibleCache[ver]) return bibleCache[ver];
       const map = { KRV: './bible/krv.txt', HYUNDAE: './bible/hyundae.txt', EASY: './bible/easy.txt' };
-      const res = await fetch(map[ver]);
-      if (!res.ok) throw new Error('파일 없음');
-      const txt = await res.text();
-      bibleCache[ver] = parseBibleTxt(txt);
+      const res = await fetch(map[ver] + '?v=' + Date.now());
+      if (!res.ok) throw new Error(`HTTP ${res.status} (${map[ver]})`);
+
+      const buffer = await res.arrayBuffer();
+      let txt = new TextDecoder('utf-8').decode(buffer);
+      // UTF-8 디코딩 시 한글이 깨져 치환 문자()가 다수 나타나면 EUC-KR(CP949)로 재해석
+      const brokenCount = (txt.match(/\uFFFD/g) || []).length;
+      if (brokenCount > 5) {
+        txt = new TextDecoder('euc-kr').decode(buffer);
+      }
+
+      const parsed = parseBibleTxt(txt);
+      parsed.__sample = txt.split(/\r?\n/).filter(l => l.trim()).slice(0, 3);
+      bibleCache[ver] = parsed;
       return bibleCache[ver];
     }
 
@@ -346,14 +356,22 @@
         const data = await loadVersionTextFile(state.bibleVersion);
         const verses = (data[bookId] && data[bookId][chapter]) || [];
         if (!verses.length) {
-          container.innerHTML = '<p class="text-sm text-amber-300">해당 장의 본문을 찾지 못했습니다. <code>bible/</code> 폴더의 파일명을 확인해 주세요.</p>';
+          const sample = (data.__sample || []).map(l => escapeHtml(l)).join('<br>');
+          container.innerHTML = `
+            <div class="space-y-2 text-xs text-amber-300">
+              <p>해당 장의 본문을 찾지 못했습니다. (파싱된 형식 불일치 가능)</p>
+              <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono break-all">
+                <p class="text-zinc-500 mb-1">[파일 첫 3줄 확인]</p>
+                ${sample || '(내용 비어 있음)'}
+              </div>
+            </div>`;
           return;
         }
         container.innerHTML = verses.map(v =>
           `<p class="flex gap-2.5"><span class="text-sky-400 font-bold text-xs pt-1 w-6 shrink-0 text-right">${v.verse}</span><span>${escapeHtml(v.text)}</span></p>`
         ).join('');
       } catch (e) {
-        container.innerHTML = `<p class="text-sm text-red-300">성경 파일을 불러오지 못했습니다. (<code>./bible/${state.bibleVersion.toLowerCase()}.txt</code> 확인)</p>`;
+        container.innerHTML = `<p class="text-sm text-red-300">성경 파일을 불러오지 못했습니다. (${escapeHtml(e.message)})</p>`;
       }
     }
 
